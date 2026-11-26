@@ -182,6 +182,28 @@ export async function loginAction(formData: FormData | LoginInput): Promise<Acti
       }
     }
 
+    // Mother collector Auth (isuru.customer_users + httpOnly cookie)
+    const { isCustomerAuthConfigured, setCustomerSession } = await import(
+      "@/lib/customer/session"
+    );
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const { authenticateCustomer } = await import("@/lib/customer/users");
+      const customer = await authenticateCustomer(resolvedEmail, password);
+      if (customer) {
+        await setCustomerSession(customer.id, customer.email, customer.full_name);
+        return {
+          success: true,
+          isAdmin: false,
+          redirectUrl: "/account",
+          message: "Welcome back to Isuru Gems.",
+        };
+      }
+      return {
+        success: false,
+        message: "Invalid username or password.",
+      };
+    }
+
     const supabase = await createClient();
     const { data: authData, error } = await supabase.auth.signInWithPassword({
       email: resolvedEmail,
@@ -270,6 +292,29 @@ export async function registerAction(
   const { email, password, fullName } = parsed.data;
 
   try {
+    const { isMotherCanary } = await import("@/lib/site-db");
+    const { isCustomerAuthConfigured, setCustomerSession } = await import(
+      "@/lib/customer/session"
+    );
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const { registerCustomer } = await import("@/lib/customer/users");
+      const result = await registerCustomer(email, password, fullName);
+      if (!result.ok) {
+        return { success: false, message: result.error };
+      }
+      await setCustomerSession(
+        result.user.id,
+        result.user.email,
+        result.user.full_name,
+      );
+      return {
+        success: true,
+        isAdmin: false,
+        redirectUrl: "/account",
+        message: "Account created successfully. Welcome to Isuru Gems.",
+      };
+    }
+
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -333,6 +378,34 @@ export async function getCurrentUserAction(): Promise<CurrentUserSession> {
           },
         };
       }
+    }
+
+    const { isCustomerAuthConfigured, readCustomerSession } = await import(
+      "@/lib/customer/session"
+    );
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const customer = await readCustomerSession();
+      if (customer?.id) {
+        return {
+          isAuthenticated: true,
+          isAdmin: false,
+          user: {
+            id: customer.id,
+            email: customer.email,
+            fullName: customer.full_name || "Collector",
+            role: "collector",
+            department: "Private Collector",
+          },
+        };
+      }
+    }
+
+    if (!isSupabaseConfigured) {
+      return {
+        isAuthenticated: false,
+        isAdmin: false,
+        user: null,
+      };
     }
 
     const supabase = await createClient();
@@ -405,10 +478,113 @@ export async function logoutAction() {
         await clearAdminSession();
       }
     }
+    const { isCustomerAuthConfigured, readCustomerSession, clearCustomerSession } =
+      await import("@/lib/customer/session");
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const customer = await readCustomerSession();
+      if (customer?.id) {
+        await clearCustomerSession();
+        redirect("/login");
+      }
+    }
   } catch {
     // non-fatal
   }
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  if (isSupabaseConfigured) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
   redirect(wasMotherAdmin ? "/admin/login" : "/login");
+}
+
+/** Start site-owned Google OAuth for mother collectors (when GOOGLE_CLIENT_* set). */
+export async function startCollectorGoogleOAuthAction(
+  nextPath = "/account",
+): Promise<ActionResult<{ url?: string }>> {
+  const { isMotherCanary } = await import("@/lib/site-db");
+  const { isCustomerAuthConfigured } = await import("@/lib/customer/session");
+  const {
+    beginGoogleOAuth,
+    buildGoogleAuthorizationUrl,
+    isGoogleOAuthConfigured,
+  } = await import("@/lib/customer/google-oauth");
+
+  if (!(isMotherCanary() && isCustomerAuthConfigured())) {
+    return {
+      success: false,
+      message: "Mother collector Auth is not active.",
+    };
+  }
+  if (!isGoogleOAuthConfigured()) {
+    return {
+      success: false,
+      message:
+        "Google sign-in is not configured. Please use email and password.",
+    };
+  }
+
+  try {
+    const safeNext =
+      nextPath.startsWith("/") && !nextPath.startsWith("//")
+        ? nextPath
+        : "/account";
+    const state = await beginGoogleOAuth(safeNext, "collector");
+    const url = buildGoogleAuthorizationUrl(state);
+    return { success: true, data: { url }, redirectUrl: url };
+  } catch (err) {
+    return {
+      success: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Failed to start Google sign-in.",
+    };
+  }
+}
+
+/** Start site-owned Google OAuth for mother staff (admin_users only; no auto-create). */
+export async function startAdminGoogleOAuthAction(
+  nextPath = "/admin",
+): Promise<ActionResult<{ url?: string }>> {
+  const { isMotherCanary } = await import("@/lib/site-db");
+  const { isAdminAuthConfigured } = await import("@/lib/admin/session");
+  const {
+    beginGoogleOAuth,
+    buildGoogleAuthorizationUrl,
+    isGoogleOAuthConfigured,
+  } = await import("@/lib/customer/google-oauth");
+
+  if (!(isMotherCanary() && isAdminAuthConfigured())) {
+    return {
+      success: false,
+      message: "Mother staff Auth is not active.",
+    };
+  }
+  if (!isGoogleOAuthConfigured()) {
+    return {
+      success: false,
+      message:
+        "Google sign-in is not configured. Please use staff credentials.",
+    };
+  }
+
+  try {
+    const safeNext =
+      nextPath.startsWith("/") &&
+      !nextPath.startsWith("//") &&
+      nextPath.startsWith("/admin")
+        ? nextPath
+        : "/admin";
+    const state = await beginGoogleOAuth(safeNext, "admin");
+    const url = buildGoogleAuthorizationUrl(state);
+    return { success: true, data: { url }, redirectUrl: url };
+  } catch (err) {
+    return {
+      success: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : "Failed to start Google sign-in.",
+    };
+  }
 }

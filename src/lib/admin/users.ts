@@ -43,10 +43,10 @@ export async function authenticateAdmin(
         email: string;
         role: string;
         full_name: string | null;
-        password_hash: string;
+        password_hash: string | null;
       }
     | undefined;
-  if (!row) return null;
+  if (!row?.password_hash) return null;
   if (!verifyPassword(password, row.password_hash)) return null;
   await getPool().query(
     `UPDATE admin_users
@@ -59,6 +59,75 @@ export async function authenticateAdmin(
     email: row.email,
     role: row.role,
     full_name: row.full_name,
+  };
+}
+
+/**
+ * Staff Google on mother. Never creates admin_users — Google email must already
+ * be an active row (or already linked via google_sub).
+ */
+export async function authenticateAdminFromGoogle(input: {
+  sub: string;
+  email: string;
+  name: string | null;
+}): Promise<AdminUserRow | null> {
+  const email = input.email.trim().toLowerCase();
+  const name = input.name?.trim() || null;
+  if (!input.sub || !email) return null;
+
+  const bySub = await getPool().query(
+    `SELECT id::text AS id, email, role, full_name
+     FROM admin_users
+     WHERE google_sub = $1 AND disabled_at IS NULL
+     LIMIT 1`,
+    [input.sub],
+  );
+  if (bySub.rows[0]) {
+    const row = bySub.rows[0] as AdminUserRow;
+    await getPool().query(
+      `UPDATE admin_users
+       SET last_login_at = timezone('utc', now()),
+           updated_at = timezone('utc', now()),
+           full_name = COALESCE(NULLIF(full_name, ''), $2),
+           auth_provider = CASE
+             WHEN password_hash IS NOT NULL THEN 'password+google'
+             ELSE 'google'
+           END
+       WHERE id = $1::uuid`,
+      [row.id, name],
+    );
+    return {
+      ...row,
+      full_name: name || row.full_name,
+    };
+  }
+
+  const byEmail = await getPool().query(
+    `SELECT id::text AS id, email, role, full_name
+     FROM admin_users
+     WHERE lower(email) = $1 AND disabled_at IS NULL
+     LIMIT 1`,
+    [email],
+  );
+  if (!byEmail.rows[0]) return null;
+
+  const row = byEmail.rows[0] as AdminUserRow;
+  await getPool().query(
+    `UPDATE admin_users
+     SET google_sub = $2,
+         last_login_at = timezone('utc', now()),
+         updated_at = timezone('utc', now()),
+         full_name = COALESCE(NULLIF(full_name, ''), $3),
+         auth_provider = CASE
+           WHEN password_hash IS NOT NULL THEN 'password+google'
+           ELSE 'google'
+         END
+     WHERE id = $1::uuid`,
+    [row.id, input.sub, name],
+  );
+  return {
+    ...row,
+    full_name: name || row.full_name,
   };
 }
 

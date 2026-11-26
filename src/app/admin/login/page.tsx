@@ -4,7 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { LoginForm } from "@/components/auth/login-form";
 import { GoldDivider } from "@/components/layout/gold-divider";
-import { ShieldCheck, Lock, Sparkles, ArrowLeft } from "lucide-react";
+import { isAdminAuthConfigured } from "@/lib/admin/session";
+import { isGoogleOAuthConfigured } from "@/lib/customer/google-oauth";
+import { isMotherCanary } from "@/lib/site-db";
+import { ShieldCheck, ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Admin Vault Console Sign In | Isuru Gems Ceylon",
@@ -16,6 +19,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLoginPage() {
+  const motherAdminAuth = isMotherCanary() && isAdminAuthConfigured();
+  const motherGoogleConfigured = motherAdminAuth && isGoogleOAuthConfigured();
+
   return (
     <div className="min-h-screen bg-[#120F0D] text-[#FAF6EE] flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Background ambient lighting */}
@@ -64,7 +70,10 @@ export default function AdminLoginPage() {
         {/* Login Container */}
         <div className="bg-[#FAF6EE] text-[#2B2B2B] p-6 sm:p-8 border border-[#B8924A]/40 shadow-2xl rounded-xs">
           <Suspense fallback={<div className="py-8 text-center text-sm text-[#5E0F1E]">Initializing staff vault credentials...</div>}>
-            <LoginForm />
+            <LoginForm
+              motherAdminAuth={motherAdminAuth}
+              motherGoogleConfigured={motherGoogleConfigured}
+            />
           </Suspense>
         </div>
 

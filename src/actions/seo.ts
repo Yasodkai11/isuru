@@ -90,6 +90,26 @@ export async function getAllSEORecordsAction(): Promise<{
   records: AdminSEORecord[];
   error?: string;
 }> {
+  try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { data, error } = await dbSelect("seo_records", {
+        order: { column: "page_path", ascending: true },
+        limit: 500,
+      });
+      if (!error && data && data.length > 0) {
+        return {
+          success: true,
+          records: data.map((d) =>
+            mapSeoRow(d as Parameters<typeof mapSeoRow>[0]),
+          ),
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("[getAllSEORecordsAction] Mother fetch error:", err);
+  }
+
   if (isSupabaseConfigured) {
     try {
       const supabase = await createClient();
@@ -138,31 +158,39 @@ export async function updateSEORecordAction(
     // 1. Authorize admin session
     await requireAdminSession();
 
-    // 2. Persist to database if Supabase is connected
-    if (isSupabaseConfigured) {
-      const supabase = await createAdminClient();
-      const existing = INITIAL_ADMIN_SEO.find((r) => r.id === id || r.pagePath === pagePath);
-      const insertPayload: Database["public"]["Tables"]["seo_records"]["Insert"] = {
-        id,
-        page_path: pagePath,
-        page_title: updates.pageTitle ?? existing?.pageTitle ?? pagePath,
-        meta_title: updates.metaTitle ?? existing?.metaTitle ?? pagePath,
-        meta_description: updates.metaDescription ?? existing?.metaDescription ?? "",
-        canonical_url: updates.canonicalUrl ?? existing?.canonicalUrl ?? `https://isurugems.com${pagePath}`,
-        keywords: updates.keywords ?? existing?.keywords ?? [],
-        og_title: updates.ogTitle !== undefined ? updates.ogTitle : (existing?.ogTitle || null),
-        og_description: updates.ogDescription !== undefined ? updates.ogDescription : (existing?.ogDescription || null),
-        og_image: updates.ogImage !== undefined ? updates.ogImage : (existing?.ogImage || null),
-        schema_type: updates.schemaType ?? existing?.schemaType ?? "CollectionPage",
-        index_status: updates.indexStatus ?? existing?.indexStatus ?? "indexed",
-        last_audited: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
+    // 2. Persist to mother or legacy Supabase
+    const existing = INITIAL_ADMIN_SEO.find((r) => r.id === id || r.pagePath === pagePath);
+    const insertPayload: Database["public"]["Tables"]["seo_records"]["Insert"] = {
+      id,
+      page_path: pagePath,
+      page_title: updates.pageTitle ?? existing?.pageTitle ?? pagePath,
+      meta_title: updates.metaTitle ?? existing?.metaTitle ?? pagePath,
+      meta_description: updates.metaDescription ?? existing?.metaDescription ?? "",
+      canonical_url: updates.canonicalUrl ?? existing?.canonicalUrl ?? `https://isurugems.com${pagePath}`,
+      keywords: updates.keywords ?? existing?.keywords ?? [],
+      og_title: updates.ogTitle !== undefined ? updates.ogTitle : (existing?.ogTitle || null),
+      og_description: updates.ogDescription !== undefined ? updates.ogDescription : (existing?.ogDescription || null),
+      og_image: updates.ogImage !== undefined ? updates.ogImage : (existing?.ogImage || null),
+      schema_type: updates.schemaType ?? existing?.schemaType ?? "CollectionPage",
+      index_status: updates.indexStatus ?? existing?.indexStatus ?? "indexed",
+      last_audited: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
 
-      const { error } = await supabase.from("seo_records").upsert(insertPayload, { onConflict: "id" });
-      if (error) {
-        throw new Error(error.message);
-      }
+    const { isMotherCanary, dbUpsert } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbUpsert(
+        "seo_records",
+        insertPayload as Record<string, unknown>,
+        "id",
+      );
+      if (error) throw new Error(error.message);
+    } else if (isSupabaseConfigured) {
+      const supabase = await createAdminClient();
+      const { error } = await supabase
+        .from("seo_records")
+        .upsert(insertPayload, { onConflict: "id" });
+      if (error) throw new Error(error.message);
     }
 
     // 3. Revalidate Next.js SSR/ISR cache for target route and admin portal

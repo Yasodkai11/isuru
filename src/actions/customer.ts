@@ -84,19 +84,75 @@ export async function getCustomersAction(
   const limit = options?.limit ? Math.max(1, options.limit) : 50;
   const offset = (page - 1) * limit;
 
-  if (!isSupabaseConfigured) {
-    return {
-      success: true,
-      message: "Loaded customers from local store fallback.",
-      data: INITIAL_ADMIN_CUSTOMERS,
-      total: INITIAL_ADMIN_CUSTOMERS.length,
-      page,
-      limit,
-      totalPages: Math.max(1, Math.ceil(INITIAL_ADMIN_CUSTOMERS.length / limit)),
-    };
-  }
-
   try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { data, error } = await dbSelect<{
+        id: string;
+        full_name: string;
+        email: string;
+        phone: string | null;
+        country: string | null;
+        city: string | null;
+        tier: string;
+        total_spent: number | string;
+        orders_count: number;
+        first_acquisition_date: string | null;
+        last_acquisition_date: string | null;
+        preferred_varieties: unknown;
+        notes: string | null;
+        created_at: string;
+        updated_at: string;
+      }>("profiles", {
+        columns:
+          "id, full_name, email, phone, country, city, tier, total_spent, orders_count, first_acquisition_date, last_acquisition_date, preferred_varieties, notes, created_at, updated_at",
+        order: { column: "created_at", ascending: false },
+        limit: offset + limit,
+      });
+      if (error) {
+        return { success: false, message: error.message, data: [] };
+      }
+      const slice = (data ?? []).slice(offset, offset + limit);
+      const mapped: AdminCustomer[] = slice.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        email: row.email,
+        phone: row.phone || "",
+        country: row.country || "",
+        city: row.city || "",
+        tier: (row.tier as CustomerTier) || "private_client",
+        totalSpent: Number(row.total_spent) || 0,
+        ordersCount: Number(row.orders_count) || 0,
+        firstAcquisitionDate: row.first_acquisition_date || "",
+        lastAcquisitionDate: row.last_acquisition_date || "",
+        preferredVarieties: Array.isArray(row.preferred_varieties)
+          ? (row.preferred_varieties as string[])
+          : [],
+        notes: row.notes || undefined,
+      }));
+      return {
+        success: true,
+        message: "Loaded customers from mother.",
+        data: mapped,
+        total: data?.length ?? mapped.length,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil((data?.length ?? 0) / limit)),
+      };
+    }
+
+    if (!isSupabaseConfigured) {
+      return {
+        success: true,
+        message: "Loaded customers from local store fallback.",
+        data: INITIAL_ADMIN_CUSTOMERS,
+        total: INITIAL_ADMIN_CUSTOMERS.length,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(INITIAL_ADMIN_CUSTOMERS.length / limit)),
+      };
+    }
+
     const adminSupabase = await createAdminClient();
     const projectedColumns =
       "id, full_name, email, phone, country, city, tier, total_spent, orders_count, first_acquisition_date, last_acquisition_date, preferred_varieties, notes, created_at, updated_at";
@@ -170,21 +226,239 @@ export async function getCustomersAction(
   }
 }
 
+export type AccountOrderSummary = {
+  id: string;
+  created_at: string;
+  total_amount: number;
+  currency: string;
+  status: string;
+  shipping_address: string | null;
+  notes: string | null;
+};
+
+export type AccountInquirySummary = {
+  id: string;
+  created_at: string;
+  gem_name: string | null;
+  message: string;
+  status: string;
+  reply_notes: string | null;
+};
+
+/** Orders + inquiries for the signed-in collector (mother or legacy). */
+export async function getMyAccountActivityAction(): Promise<{
+  success: boolean;
+  message?: string;
+  orders: AccountOrderSummary[];
+  inquiries: AccountInquirySummary[];
+}> {
+  try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    const { isCustomerAuthConfigured, readCustomerSession } = await import(
+      "@/lib/customer/session"
+    );
+
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const session = await readCustomerSession();
+      if (!session?.id) {
+        return {
+          success: false,
+          message: "Unauthenticated.",
+          orders: [],
+          inquiries: [],
+        };
+      }
+
+      const byUser = await dbSelect<AccountOrderSummary>("orders", {
+        eq: { column: "user_id", value: session.id },
+        columns:
+          "id, created_at, total_amount, currency, status, shipping_address, notes",
+        order: { column: "created_at", ascending: false },
+        limit: 50,
+      });
+      const byEmail = await dbSelect<AccountOrderSummary>("orders", {
+        eq: { column: "email", value: session.email },
+        columns:
+          "id, created_at, total_amount, currency, status, shipping_address, notes",
+        order: { column: "created_at", ascending: false },
+        limit: 50,
+      });
+      const orderMap = new Map<string, AccountOrderSummary>();
+      for (const row of [...(byUser.data ?? []), ...(byEmail.data ?? [])]) {
+        orderMap.set(row.id, {
+          ...row,
+          total_amount: Number(row.total_amount),
+        });
+      }
+
+      const inquiries = await dbSelect<AccountInquirySummary>("inquiries", {
+        eq: { column: "email", value: session.email },
+        columns: "id, created_at, gem_name, message, status, reply_notes",
+        order: { column: "created_at", ascending: false },
+        limit: 50,
+      });
+
+      return {
+        success: true,
+        orders: [...orderMap.values()],
+        inquiries: inquiries.data ?? [],
+      };
+    }
+
+    if (!isSupabaseConfigured) {
+      return { success: true, orders: [], inquiries: [] };
+    }
+
+    const supabase = await createClient();
+    const { data: authData } = await supabase.auth.getUser();
+    if (!authData?.user) {
+      return {
+        success: false,
+        message: "Unauthenticated.",
+        orders: [],
+        inquiries: [],
+      };
+    }
+
+    const email = authData.user.email || "";
+    const { data: userOrders } = await supabase
+      .from("orders")
+      .select("id, created_at, total_amount, currency, status, shipping_address, notes")
+      .or(`user_id.eq.${authData.user.id},email.eq.${email}`)
+      .order("created_at", { ascending: false });
+
+    const { data: userInquiries } = await supabase
+      .from("inquiries")
+      .select("id, created_at, gem_name, message, status, reply_notes")
+      .eq("email", email)
+      .order("created_at", { ascending: false });
+
+    return {
+      success: true,
+      orders: (userOrders as AccountOrderSummary[]) || [],
+      inquiries: (userInquiries as AccountInquirySummary[]) || [],
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : "Failed to load account activity.",
+      orders: [],
+      inquiries: [],
+    };
+  }
+}
+
 /**
  * Retrieve the profile of the currently logged-in patron (or specified user ID for admins).
  */
 export async function getCustomerProfileAction(
   targetUserId?: string
 ): Promise<CustomerActionResult<CustomerProfileData | null>> {
-  if (!isSupabaseConfigured) {
-    return {
-      success: false,
-      message: "Supabase not configured.",
-      data: null,
-    };
-  }
-
   try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    const { isCustomerAuthConfigured, readCustomerSession } = await import(
+      "@/lib/customer/session"
+    );
+
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const session = await readCustomerSession();
+      let queryUserId = session?.id || null;
+
+      if (targetUserId && targetUserId !== queryUserId) {
+        try {
+          await requireAdminSession();
+          queryUserId = targetUserId;
+        } catch {
+          // keep own id
+        }
+      }
+
+      if (!queryUserId) {
+        return { success: false, message: "Unauthenticated.", data: null };
+      }
+
+      type ProfileRow = {
+        id: string;
+        user_id: string | null;
+        full_name: string;
+        email: string;
+        phone: string | null;
+        shipping_address: string | null;
+        city: string | null;
+        country: string | null;
+        postal_code: string | null;
+        tier: string;
+        total_spent: number | string;
+        orders_count: number;
+        first_acquisition_date: string | null;
+        last_acquisition_date: string | null;
+        preferred_varieties: unknown;
+        notes: string | null;
+      };
+      const cols =
+        "id, user_id, full_name, email, phone, shipping_address, city, country, postal_code, tier, total_spent, orders_count, first_acquisition_date, last_acquisition_date, preferred_varieties, notes";
+
+      const byUser = await dbSelect<ProfileRow>("profiles", {
+        eq: { column: "user_id", value: queryUserId },
+        columns: cols,
+        limit: 1,
+      });
+      if (byUser.error) {
+        return { success: false, message: byUser.error.message, data: null };
+      }
+      let data = byUser.data?.[0] ?? null;
+      if (!data) {
+        const byId = await dbSelect<ProfileRow>("profiles", {
+          eq: { column: "id", value: queryUserId },
+          columns: cols,
+          limit: 1,
+        });
+        if (byId.error) {
+          return { success: false, message: byId.error.message, data: null };
+        }
+        data = byId.data?.[0] ?? null;
+      }
+
+      if (!data) {
+        return {
+          success: false,
+          message: "Profile record not found.",
+          data: null,
+        };
+      }
+
+      const profile: CustomerProfileData = {
+        id: data.id,
+        userId: data.user_id,
+        fullName: data.full_name,
+        email: data.email,
+        phone: data.phone,
+        shippingAddress: data.shipping_address,
+        city: data.city,
+        country: data.country,
+        postalCode: data.postal_code,
+        tier: (data.tier as CustomerTier) || "private_client",
+        totalSpent: Number(data.total_spent) || 0,
+        ordersCount: Number(data.orders_count) || 0,
+        firstAcquisitionDate: data.first_acquisition_date,
+        lastAcquisitionDate: data.last_acquisition_date,
+        preferredVarieties: Array.isArray(data.preferred_varieties)
+          ? (data.preferred_varieties as string[])
+          : [],
+        notes: data.notes,
+      };
+
+      return { success: true, message: "Profile retrieved.", data: profile };
+    }
+
+    if (!isSupabaseConfigured) {
+      return {
+        success: false,
+        message: "Supabase not configured.",
+        data: null,
+      };
+    }
+
     const supabase = await createClient();
     const { data: authData } = await supabase.auth.getUser();
 
@@ -265,14 +539,64 @@ export async function getCustomerProfileAction(
 export async function updateCustomerProfileAction(
   input: UpdateProfileInput
 ): Promise<CustomerActionResult> {
-  if (!isSupabaseConfigured) {
-    return {
-      success: false,
-      message: "Supabase not configured.",
-    };
-  }
-
   try {
+    const { isMotherCanary, dbUpdate } = await import("@/lib/site-db");
+    const { isCustomerAuthConfigured, readCustomerSession } = await import(
+      "@/lib/customer/session"
+    );
+
+    if (isMotherCanary() && isCustomerAuthConfigured()) {
+      const session = await readCustomerSession();
+      if (!session?.id) {
+        return {
+          success: false,
+          message: "You must be signed in to update your profile.",
+        };
+      }
+
+      const updateFields: Record<string, unknown> = {
+        updated_at: new Date().toISOString(),
+      };
+      if (input.fullName !== undefined) updateFields.full_name = input.fullName.trim();
+      if (input.phone !== undefined) updateFields.phone = input.phone.trim();
+      if (input.shippingAddress !== undefined) {
+        updateFields.shipping_address = input.shippingAddress.trim();
+      }
+      if (input.city !== undefined) updateFields.city = input.city.trim();
+      if (input.country !== undefined) updateFields.country = input.country.trim();
+      if (input.postalCode !== undefined) {
+        updateFields.postal_code = input.postalCode.trim();
+      }
+
+      let { error } = await dbUpdate("profiles", updateFields, {
+        column: "user_id",
+        value: session.id,
+      });
+      if (error) {
+        ({ error } = await dbUpdate("profiles", updateFields, {
+          column: "id",
+          value: session.id,
+        }));
+      }
+      if (error) {
+        return { success: false, message: error.message };
+      }
+
+      revalidatePath("/account");
+      revalidatePath("/checkout");
+      return {
+        success: true,
+        message: "Your patron profile and delivery address have been updated.",
+      };
+    }
+
+    if (!isSupabaseConfigured) {
+      return {
+        success: false,
+        message: "Supabase not configured.",
+      };
+    }
+
     const supabase = await createClient();
     const { data: authData } = await supabase.auth.getUser();
     if (!authData?.user) {

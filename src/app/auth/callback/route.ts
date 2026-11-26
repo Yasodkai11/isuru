@@ -1,6 +1,23 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+
 import { verifyIsAdmin } from "@/actions/auth";
+import {
+  consumeGoogleOAuthState,
+  exchangeGoogleCode,
+  isGoogleOAuthConfigured,
+} from "@/lib/customer/google-oauth";
+import {
+  isCustomerAuthConfigured,
+  setCustomerSession,
+} from "@/lib/customer/session";
+import { upsertCustomerFromGoogle } from "@/lib/customer/users";
+import {
+  isAdminAuthConfigured,
+  setAdminSession,
+} from "@/lib/admin/session";
+import { authenticateAdminFromGoogle } from "@/lib/admin/users";
+import { isMotherCanary } from "@/lib/site-db";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 const ALLOWED_PROD_HOSTS = new Set(["isuruceylon.com", "www.isuruceylon.com"]);
 
@@ -16,43 +33,117 @@ function getSafeRedirectBase(request: Request, origin: string): string {
   }
 
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (configuredSiteUrl && (configuredSiteUrl.startsWith("https://") || configuredSiteUrl.startsWith("http://"))) {
+  if (
+    configuredSiteUrl &&
+    (configuredSiteUrl.startsWith("https://") ||
+      configuredSiteUrl.startsWith("http://"))
+  ) {
     return configuredSiteUrl.replace(/\/+$/, "");
   }
 
-  // Fallback to canonical production domain
   return "https://isuruceylon.com";
+}
+
+function safeNext(next: string | null | undefined, fallback: string): string {
+  if (
+    !next ||
+    !next.startsWith("/") ||
+    next.startsWith("//") ||
+    next.includes("\\")
+  ) {
+    return fallback;
+  }
+  return next;
 }
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+  const state = searchParams.get("state");
   const next = searchParams.get("next");
   const redirectBase = getSafeRedirectBase(request, origin);
 
-  if (code) {
+  const motherGoogle =
+    isMotherCanary() &&
+    isGoogleOAuthConfigured() &&
+    (isCustomerAuthConfigured() || isAdminAuthConfigured());
+
+  if (motherGoogle && code) {
+    try {
+      const verified = await consumeGoogleOAuthState(state);
+      if (!verified) {
+        return NextResponse.redirect(
+          `${redirectBase}/login?error=oauth_exchange_failed`,
+        );
+      }
+
+      const profile = await exchangeGoogleCode(code);
+      if (!profile.email_verified) {
+        const failPath =
+          verified.intent === "admin"
+            ? `/admin/login?error=oauth_exchange_failed`
+            : `/login?error=oauth_exchange_failed`;
+        return NextResponse.redirect(`${redirectBase}${failPath}`);
+      }
+
+      if (verified.intent === "admin") {
+        if (!isAdminAuthConfigured()) {
+          return NextResponse.redirect(
+            `${redirectBase}/admin/login?error=oauth_exchange_failed`,
+          );
+        }
+        const admin = await authenticateAdminFromGoogle({
+          sub: profile.sub,
+          email: profile.email,
+          name: profile.name,
+        });
+        if (!admin) {
+          return NextResponse.redirect(
+            `${redirectBase}/admin/login?error=admin_unauthorized&role=admin&email=${encodeURIComponent(profile.email)}`,
+          );
+        }
+        await setAdminSession(admin.email, admin.role, admin.full_name);
+        const target = safeNext(verified.next, "/admin");
+        const adminTarget = target.startsWith("/admin") ? target : "/admin";
+        return NextResponse.redirect(`${redirectBase}${adminTarget}`);
+      }
+
+      if (!isCustomerAuthConfigured()) {
+        return NextResponse.redirect(
+          `${redirectBase}/login?error=oauth_exchange_failed`,
+        );
+      }
+      const user = await upsertCustomerFromGoogle({
+        sub: profile.sub,
+        email: profile.email,
+        name: profile.name,
+      });
+      await setCustomerSession(user.id, user.email, user.full_name);
+      const target = safeNext(verified.next, "/account");
+      return NextResponse.redirect(`${redirectBase}${target}`);
+    } catch {
+      return NextResponse.redirect(
+        `${redirectBase}/login?error=oauth_exchange_failed`,
+      );
+    }
+  }
+
+  // Legacy soak only: Supabase Auth Google when mother staff/collector Google is off
+  if (code && isSupabaseConfigured) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
       const isAdmin = await verifyIsAdmin(data.user.email, data.user.id);
 
-      // Validate target is a local relative URL, preventing open redirect
-      let target = next;
-      if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\")) {
-        target = isAdmin ? "/admin" : "/account";
-      }
+      let target = safeNext(next, isAdmin ? "/admin" : "/account");
 
-      // STRICT ROLE VERIFICATION:
-      // If user attempted to access /admin but is not an authorized administrator,
-      // block them and redirect to login with a specific error notice.
       if (target.startsWith("/admin") && !isAdmin) {
         return NextResponse.redirect(
-          `${redirectBase}/login?error=admin_unauthorized&role=admin&email=${encodeURIComponent(data.user.email || "")}`
+          `${redirectBase}/login?error=admin_unauthorized&role=admin&email=${encodeURIComponent(data.user.email || "")}`,
         );
       }
 
-      // If an authorized admin signs in without an explicit target, direct to /admin
       if (isAdmin && !next) {
         target = "/admin";
       }
@@ -61,6 +152,7 @@ export async function GET(request: Request) {
     }
   }
 
-  // If code exchange failed or no code provided, redirect to login with query param
-  return NextResponse.redirect(`${redirectBase}/login?error=oauth_exchange_failed`);
+  return NextResponse.redirect(
+    `${redirectBase}/login?error=oauth_exchange_failed`,
+  );
 }

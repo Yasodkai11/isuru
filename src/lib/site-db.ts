@@ -124,7 +124,10 @@ export async function dbInsert<T extends Record<string, unknown>>(
   }
   const supabase = getSupabase();
   if (!supabase) return { data: null, error: { message: "Database not connected" } };
-  const { data, error } = await supabase.from(table).insert(rows).select();
+  const { data, error } = await supabase
+    .from(table)
+    .insert(rows as never)
+    .select();
   return {
     data: (data as T[] | null) ?? null,
     error: error ? { message: error.message, code: error.code } : null,
@@ -195,7 +198,8 @@ export async function dbSelect<T = Record<string, unknown>>(
 }
 
 export async function countTable(table: SiteTable): Promise<DbResult<null>> {
-  return dbSelect(table, { head: true });
+  const result = await dbSelect(table, { head: true });
+  return { data: null, error: result.error, count: result.count };
 }
 
 export async function dbUpdate<T extends Record<string, unknown>>(
@@ -234,7 +238,7 @@ export async function dbUpdate<T extends Record<string, unknown>>(
   if (!supabase) return { data: null, error: { message: "Database not connected" } };
   const { data, error } = await supabase
     .from(table)
-    .update(patch)
+    .update(patch as never)
     .eq(eq.column, eq.value as string)
     .select();
   return {
@@ -275,4 +279,79 @@ export async function dbDelete(
 export function isDbConfigured(): boolean {
   if (isMotherCanary()) return true;
   return Boolean(getSupabase());
+}
+
+export async function dbUpsert<T extends Record<string, unknown>>(
+  table: SiteTable,
+  row: T,
+  conflictColumn: string,
+): Promise<DbResult<T[]>> {
+  assertTable(table);
+  if (isMotherCanary()) {
+    try {
+      const keys = Object.keys(row);
+      if (!keys.length) return { data: [], error: null };
+      const cols = keys.map((k) => `"${k}"`).join(", ");
+      const values: unknown[] = [];
+      const placeholders = keys.map((k) => {
+        const v = row[k];
+        values.push(bindJson(v));
+        if (Array.isArray(v) && v.every((x) => typeof x === "string")) {
+          return `$${values.length}::text[]`;
+        }
+        if (v !== null && typeof v === "object") {
+          return `$${values.length}::jsonb`;
+        }
+        return `$${values.length}`;
+      });
+      const updates = keys
+        .filter((k) => k !== conflictColumn)
+        .map((k) => `"${k}" = EXCLUDED."${k}"`)
+        .join(", ");
+      const res = await getPool().query(
+        `INSERT INTO ${table} (${cols}) VALUES (${placeholders.join(", ")})
+         ON CONFLICT ("${conflictColumn}") DO UPDATE SET ${updates}
+         RETURNING *`,
+        values,
+      );
+      return { data: res.rows as T[], error: null, count: res.rowCount };
+    } catch (err) {
+      return { data: null, error: asError(err) };
+    }
+  }
+  const supabase = getSupabase();
+  if (!supabase) return { data: null, error: { message: "Database not connected" } };
+  const { data, error } = await supabase
+    .from(table)
+    .upsert(row as never, { onConflict: conflictColumn })
+    .select();
+  return {
+    data: (data as T[] | null) ?? null,
+    error: error ? { message: error.message, code: error.code } : null,
+  };
+}
+
+/** Run work in a single mother Postgres transaction (role_isuru / search_path=isuru). */
+export async function withMotherTransaction<T>(
+  fn: (client: pg.PoolClient) => Promise<T>,
+): Promise<T> {
+  if (!isMotherCanary()) {
+    throw new Error("withMotherTransaction requires ISURU_DATABASE_URL");
+  }
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      // ignore
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
 }

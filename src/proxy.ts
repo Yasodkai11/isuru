@@ -41,8 +41,33 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  let motherCustomer = false;
+  const customerSecret =
+    process.env.ISURU_CUSTOMER_SESSION_SECRET?.trim() ||
+    process.env.ISURU_ADMIN_SESSION_SECRET?.trim() ||
+    process.env.ADMIN_SESSION_SECRET?.trim() ||
+    "";
+  const customerCookie = request.cookies.get("isuru_customer_session")?.value;
+  if (
+    process.env.ISURU_DATABASE_URL?.trim() &&
+    customerSecret.length >= 24 &&
+    customerCookie
+  ) {
+    try {
+      const { decodeCustomerSessionToken } = await import(
+        "@/lib/customer/session-token"
+      );
+      const session = decodeCustomerSessionToken(customerCookie, customerSecret);
+      motherCustomer = Boolean(session?.id);
+    } catch {
+      motherCustomer = false;
+    }
+  }
+
+  const signedIn = Boolean(user) || motherCustomer;
+
   // Protect patron account route
-  if (!user && pathname.startsWith("/account")) {
+  if (!signedIn && pathname.startsWith("/account")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);

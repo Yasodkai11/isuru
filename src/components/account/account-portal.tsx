@@ -7,9 +7,9 @@ import { getCurrentUserAction, logoutAction, CurrentUserSession } from "@/action
 import {
   CustomerProfileData,
   getCustomerProfileAction,
+  getMyAccountActivityAction,
   updateCustomerProfileAction,
 } from "@/actions/customer";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,31 +90,12 @@ export function AccountPortal() {
         setSession(userSession);
 
         if (userSession.isAuthenticated && userSession.user) {
-          const supabase = createClient();
-
-          // 1. Fetch user orders
-          const { data: userOrders } = await supabase
-            .from("orders")
-            .select("id, created_at, total_amount, currency, status, shipping_address, notes")
-            .or(`user_id.eq.${userSession.user.id},email.eq.${userSession.user.email}`)
-            .order("created_at", { ascending: false });
-
-          if (isMounted && userOrders) {
-            setOrders(userOrders as OrderSummary[]);
+          const activity = await getMyAccountActivityAction();
+          if (isMounted && activity.success) {
+            setOrders(activity.orders as OrderSummary[]);
+            setInquiries(activity.inquiries as InquirySummary[]);
           }
 
-          // 2. Fetch user inquiries (now allowed for customer via updated RLS)
-          const { data: userInquiries } = await supabase
-            .from("inquiries")
-            .select("id, created_at, gem_name, message, status, reply_notes")
-            .eq("email", userSession.user.email)
-            .order("created_at", { ascending: false });
-
-          if (isMounted && userInquiries) {
-            setInquiries(userInquiries as InquirySummary[]);
-          }
-
-          // 3. Fetch user profile from public.profiles
           const profileRes = await getCustomerProfileAction(userSession.user.id);
           if (isMounted && profileRes.success && profileRes.data) {
             setProfile(profileRes.data);
@@ -174,8 +155,6 @@ export function AccountPortal() {
 
   const handleSignOut = async () => {
     setLoggingOut(true);
-    const supabase = createClient();
-    await supabase.auth.signOut();
     await logoutAction();
   };
 
