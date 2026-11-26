@@ -37,37 +37,33 @@ export async function verifyIsAdmin(email?: string | null, userId?: string | nul
 
   const normalizedEmail = (email || "").trim().toLowerCase();
 
-  // SEC-04: In development mode only, allow matching local seed staff if Supabase is offline
-  if (!isSupabaseConfigured && process.env.NODE_ENV === "development" && normalizedEmail) {
-    const isSeedStaff = INITIAL_ADMIN_STAFF.some(
-      (s) => s.email.toLowerCase() === normalizedEmail && s.status === "active"
-    );
-    if (isSeedStaff) return true;
+  // Isolation: seed staff emails must not grant admin without a real Isuru Auth session.
+  if (!isSupabaseConfigured) {
+    return false;
   }
 
-  // 2. Query staff_members table authoritatively in Supabase
-  if (isSupabaseConfigured) {
-    try {
-      const supabase = await createClient();
-      let query = supabase.from("staff_members").select("id, role, status, auth_user_id").eq("status", "active");
+  try {
+    const supabase = await createClient();
+    let query = supabase
+      .from("staff_members")
+      .select("id, role, status, auth_user_id")
+      .eq("status", "active");
 
-      if (userId) {
-        query = query.eq("auth_user_id", userId);
-      } else if (normalizedEmail) {
-        query = query.eq("email", normalizedEmail);
-      }
-
-      const { data, error } = await query.maybeSingle();
-      if (!error && data) {
-        // If queried with userId, ensure auth_user_id matches
-        if (userId && data.auth_user_id && data.auth_user_id !== userId) {
-          return false;
-        }
-        return true;
-      }
-    } catch {
-      // Fallback
+    if (userId) {
+      query = query.eq("auth_user_id", userId);
+    } else if (normalizedEmail) {
+      query = query.eq("email", normalizedEmail);
     }
+
+    const { data, error } = await query.maybeSingle();
+    if (!error && data) {
+      if (userId && data.auth_user_id && data.auth_user_id !== userId) {
+        return false;
+      }
+      return true;
+    }
+  } catch {
+    // fail closed
   }
 
   return false;
@@ -165,6 +161,27 @@ export async function loginAction(formData: FormData | LoginInput): Promise<Acti
   }
 
   try {
+    // Mother site-local admin (isuru.admin_users + httpOnly cookie)
+    const { isMotherCanary } = await import("@/lib/site-db");
+    const { isAdminAuthConfigured, setAdminSession } = await import("@/lib/admin/session");
+    if (isMotherCanary() && isAdminAuthConfigured()) {
+      const { authenticateAdmin } = await import("@/lib/admin/users");
+      const motherAdmin = await authenticateAdmin(resolvedEmail, password);
+      if (motherAdmin) {
+        await setAdminSession(
+          motherAdmin.email,
+          motherAdmin.role,
+          motherAdmin.full_name,
+        );
+        return {
+          success: true,
+          isAdmin: true,
+          redirectUrl: "/admin",
+          message: "Administrative authentication verified. Welcome to the Vault Console.",
+        };
+      }
+    }
+
     const supabase = await createClient();
     const { data: authData, error } = await supabase.auth.signInWithPassword({
       email: resolvedEmail,
@@ -298,6 +315,26 @@ export async function registerAction(
  */
 export async function getCurrentUserAction(): Promise<CurrentUserSession> {
   try {
+    // Mother site-local admin cookie (isuru.admin_users) — used by AdminLayoutShell
+    const { isMotherCanary } = await import("@/lib/site-db");
+    const { isAdminAuthConfigured, readAdminSession } = await import("@/lib/admin/session");
+    if (isMotherCanary() && isAdminAuthConfigured()) {
+      const mother = await readAdminSession();
+      if (mother?.email) {
+        return {
+          isAuthenticated: true,
+          isAdmin: true,
+          user: {
+            id: `isuru-admin:${mother.email}`,
+            email: mother.email,
+            fullName: mother.full_name || "Isuru Admin",
+            role: mother.role || "super_admin",
+            department: "Vault Console",
+          },
+        };
+      }
+    }
+
     const supabase = await createClient();
     const { data, error } = await supabase.auth.getUser();
 
@@ -356,7 +393,22 @@ export async function getCurrentUserAction(): Promise<CurrentUserSession> {
  * Sign out current session and redirect to homepage.
  */
 export async function logoutAction() {
+  let wasMotherAdmin = false;
+  try {
+    const { isMotherCanary } = await import("@/lib/site-db");
+    const { isAdminAuthConfigured, readAdminSession, clearAdminSession } =
+      await import("@/lib/admin/session");
+    if (isMotherCanary() && isAdminAuthConfigured()) {
+      const mother = await readAdminSession();
+      wasMotherAdmin = Boolean(mother?.email);
+      if (wasMotherAdmin) {
+        await clearAdminSession();
+      }
+    }
+  } catch {
+    // non-fatal
+  }
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  redirect(wasMotherAdmin ? "/admin/login" : "/login");
 }

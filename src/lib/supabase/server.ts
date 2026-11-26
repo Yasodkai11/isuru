@@ -18,8 +18,16 @@ export async function createClient() {
     // In static prerendering, sitemaps, or ISR tasks, cookies() is not available
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://mock-isuru-gems.supabase.co";
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "mock-anon-key";
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error(
+      "Isuru Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    );
+  }
+  if (supabaseUrl.includes("mock-isuru")) {
+    throw new Error("Refusing mock Isuru Supabase URL.");
+  }
 
   return createServerClient<Database>(
     supabaseUrl,
@@ -50,7 +58,7 @@ export async function createClient() {
  */
 export async function createAdminClient() {
   let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  let supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://mock-isuru-gems.supabase.co";
+  let supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
 
   // Fallback: If not in process.env (e.g. custom standalone runtime), read from .env.local on disk
   if (!serviceRoleKey || !supabaseUrl) {
@@ -77,6 +85,9 @@ export async function createAdminClient() {
 
   if (!serviceRoleKey) {
     throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set in server environment variables.");
+  }
+  if (!supabaseUrl || supabaseUrl.includes("mock-isuru")) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL must be the real Isuru project (mock URL refused).");
   }
 
   const { createClient: createSupabaseClient } = await import("@supabase/supabase-js");

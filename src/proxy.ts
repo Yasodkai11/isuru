@@ -51,6 +51,28 @@ export async function proxy(request: NextRequest) {
 
   // SEC-03: Protect admin routes with strict role verification at edge proxy
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
+    // Mother site-local admin cookie (isuru.admin_users)
+    const motherSecret =
+      process.env.ISURU_ADMIN_SESSION_SECRET?.trim() ||
+      process.env.ADMIN_SESSION_SECRET?.trim() ||
+      "";
+    const motherCookie = request.cookies.get("isuru_admin_session")?.value;
+    if (
+      process.env.ISURU_DATABASE_URL?.trim() &&
+      motherSecret.length >= 24 &&
+      motherCookie
+    ) {
+      try {
+        const { decodeSessionToken } = await import("@/lib/admin/session-token");
+        const motherSession = decodeSessionToken(motherCookie, motherSecret);
+        if (motherSession?.email) {
+          return supabaseResponse;
+        }
+      } catch {
+        // fall through to Supabase Auth checks
+      }
+    }
+
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";

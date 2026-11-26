@@ -47,16 +47,14 @@ export async function submitInquiryAction(data: InquiryInput): Promise<InquiryRe
 
   const { gemId, gemName, fullName, email, phone, country, message, preferredCurrency } = parsed.data;
 
-  // 3. Save to Supabase inquiries table
+  // 3. Save inquiry (mother when canary, else Supabase)
   try {
-    const supabase = await createClient();
-
     const isUuid = Boolean(
       gemId &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(gemId)
     );
 
-    const { error } = await supabase.from("inquiries").insert({
+    const row = {
       gem_id: isUuid ? gemId : null,
       gem_name: gemName || null,
       full_name: fullName,
@@ -66,13 +64,26 @@ export async function submitInquiryAction(data: InquiryInput): Promise<InquiryRe
       message,
       preferred_currency: preferredCurrency,
       status: "pending",
-    });
+    };
 
-    if (error) {
-      return {
-        success: false,
-        message: `Unable to submit inquiry: ${error.message}. Please try again.`,
-      };
+    const { isMotherCanary, dbInsert } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbInsert("inquiries", [row]);
+      if (error) {
+        return {
+          success: false,
+          message: `Unable to submit inquiry: ${error.message}. Please try again.`,
+        };
+      }
+    } else {
+      const supabase = await createClient();
+      const { error } = await supabase.from("inquiries").insert(row);
+      if (error) {
+        return {
+          success: false,
+          message: `Unable to submit inquiry: ${error.message}. Please try again.`,
+        };
+      }
     }
 
     return {
@@ -124,10 +135,8 @@ export async function submitWholesaleInquiryAction(data: WholesaleInput): Promis
   const { companyName, contactName, email, phone, country, parcelType, targetVolume, targetBudget, notes } =
     parsed.data;
 
-  // 3. Save to Supabase inquiries table
+  // 3. Save wholesale inquiry (mother when canary, else Supabase)
   try {
-    const supabase = await createClient();
-
     const formattedMessage = [
       `[Wholesale Parcel Inquiry]`,
       `Company / Atelier: ${companyName}`,
@@ -138,7 +147,7 @@ export async function submitWholesaleInquiryAction(data: WholesaleInput): Promis
       `Notes / Custom Cut: ${notes || "None provided"}`,
     ].join("\n");
 
-    const { error } = await supabase.from("inquiries").insert({
+    const row = {
       gem_id: null,
       gem_name: `Wholesale B2B: ${parcelType} (${targetVolume})`,
       full_name: `${contactName} (${companyName})`,
@@ -148,13 +157,26 @@ export async function submitWholesaleInquiryAction(data: WholesaleInput): Promis
       message: formattedMessage,
       preferred_currency: "USD",
       status: "pending",
-    });
+    };
 
-    if (error) {
-      return {
-        success: false,
-        message: `Wholesale inquiry failed to record: ${error.message}.`,
-      };
+    const { isMotherCanary, dbInsert } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbInsert("inquiries", [row]);
+      if (error) {
+        return {
+          success: false,
+          message: `Wholesale inquiry failed to record: ${error.message}.`,
+        };
+      }
+    } else {
+      const supabase = await createClient();
+      const { error } = await supabase.from("inquiries").insert(row);
+      if (error) {
+        return {
+          success: false,
+          message: `Wholesale inquiry failed to record: ${error.message}.`,
+        };
+      }
     }
 
     return {

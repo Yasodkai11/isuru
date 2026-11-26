@@ -1,5 +1,7 @@
 import { cache } from "react";
 import { createAdminClient, createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { isMotherCanary } from "@/lib/site-db";
+import { isAdminAuthConfigured, readAdminSession } from "@/lib/admin/session";
 
 export interface AuthenticatedAdmin {
   id: string;
@@ -21,23 +23,29 @@ export interface AuthCheckResult {
  * Wrapped in React cache() to memoize verification per-request (DATA-07).
  */
 export const requireAdminSession = cache(async (): Promise<AuthenticatedAdmin> => {
+  // Mother site-local admin cookie
+  if (isMotherCanary() && isAdminAuthConfigured()) {
+    const mother = await readAdminSession();
+    if (mother?.email) {
+      return {
+        id: `isuru-admin:${mother.email}`,
+        email: mother.email,
+        fullName: mother.full_name || "Isuru Admin",
+        role: mother.role || "super_admin",
+      };
+    }
+  }
+
   // SEC-02: Fail closed in production or non-development environments
   if (process.env.NODE_ENV === "production" && !isSupabaseConfigured) {
     throw new Error("System security error: Authentication backend is offline.");
   }
 
+  // Isolation: never invent an admin session. Offline/mock must not unlock /admin.
   if (!isSupabaseConfigured) {
-    if (process.env.NODE_ENV === "development") {
-      // In local development demo / offline mode without Supabase credentials, return local fallback admin
-      return {
-        id: "local-admin",
-        email: "isuru@isurugems.com",
-        fullName: "Isuru (Vault Administrator)",
-        role: "super_admin",
-        department: "Executive & Board of Gemologists",
-      };
-    }
-    throw new Error("Unauthorized: Authentication backend is unconfigured.");
+    throw new Error(
+      "Unauthorized: Set NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY for the Isuru project. Mock admin is disabled.",
+    );
   }
 
   const supabase = await createClient();

@@ -6,11 +6,32 @@ import { Gemstone, GemFilterOptions, PaginatedGemsResult } from "@/types/gem";
 import { CATEGORIES_CONFIG, resolveCategoryKey } from "@/lib/constants";
 import { CATALOG_GEMS } from "@/lib/catalog-gems";
 import { mapDbRowToGemstone } from "@/lib/map-gemstone";
+import { dbSelect, isMotherCanary } from "@/lib/site-db";
+
+async function loadMotherGemstones(): Promise<Gemstone[] | null> {
+  if (!isMotherCanary()) return null;
+  const { data, error } = await dbSelect("gemstones", {
+    order: { column: "created_at", ascending: false },
+    limit: 5000,
+  });
+  if (error || !data) return null;
+  return data
+    .filter((row) => {
+      const archived = (row as { is_archived?: boolean }).is_archived;
+      return archived !== true;
+    })
+    .map((row) => mapDbRowToGemstone(row));
+}
 
 export async function getGemstones(filters?: GemFilterOptions): Promise<PaginatedGemsResult> {
   const page = Math.max(1, filters?.page || 1);
   const limit = Math.max(1, filters?.limit || 6);
   const offset = (page - 1) * limit;
+
+  const motherGems = await loadMotherGemstones();
+  if (motherGems) {
+    return paginateFilteredGems(motherGems, filters, page, limit, offset);
+  }
 
   if (isSupabaseConfigured) {
     try {
@@ -165,7 +186,17 @@ export async function getGemstones(filters?: GemFilterOptions): Promise<Paginate
   }
 
   // Graceful in-memory fallback with full filtering, sorting, and pagination
-  let filtered = [...CATALOG_GEMS];
+  return paginateFilteredGems(CATALOG_GEMS, filters, page, limit, offset);
+}
+
+function paginateFilteredGems(
+  source: Gemstone[],
+  filters: GemFilterOptions | undefined,
+  page: number,
+  limit: number,
+  offset: number,
+): PaginatedGemsResult {
+  let filtered = [...source];
 
   if (filters?.colour && filters.colour !== "all") {
     const col = filters.colour.toLowerCase();
@@ -332,6 +363,11 @@ export async function getGemstones(filters?: GemFilterOptions): Promise<Paginate
 }
 
 export const getGemBySlug = cache(async (slug: string): Promise<Gemstone | null> => {
+  const motherGems = await loadMotherGemstones();
+  if (motherGems) {
+    return motherGems.find((g) => g.slug === slug) || null;
+  }
+
   if (isSupabaseConfigured) {
     try {
       const supabase = await createClient();
@@ -364,6 +400,19 @@ export const getGemBySlug = cache(async (slug: string): Promise<Gemstone | null>
 
 export async function getRelatedGems(currentSlug: string, limit: number = 3): Promise<Gemstone[]> {
   const current = await getGemBySlug(currentSlug);
+
+  const motherGems = await loadMotherGemstones();
+  if (motherGems) {
+    return motherGems
+      .filter((g) => g.slug !== currentSlug)
+      .sort((a, b) => {
+        const score = (g: Gemstone) =>
+          (current && g.category && g.category === current.category ? 2 : 0) +
+          (current && g.variety === current.variety ? 1 : 0);
+        return score(b) - score(a);
+      })
+      .slice(0, limit);
+  }
 
   if (isSupabaseConfigured) {
     try {
@@ -412,6 +461,19 @@ export interface SitemapGemRecord {
  * Selects only slug, created_at, and images for in-stock gems, avoiding heavy full table scans.
  */
 export async function getSitemapGemstones(): Promise<SitemapGemRecord[]> {
+  const motherGems = await loadMotherGemstones();
+  if (motherGems) {
+    const nowIso = new Date().toISOString();
+    return motherGems
+      .filter((g) => g.inStock !== false)
+      .map((g) => ({
+        slug: g.slug,
+        created_at: nowIso,
+        updated_at: nowIso,
+        images: g.images,
+      }));
+  }
+
   if (isSupabaseConfigured) {
     try {
       const supabase = await createClient();

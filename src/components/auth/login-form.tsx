@@ -108,8 +108,8 @@ export function LoginForm() {
   };
 
   const handleFillDemoAdmin = () => {
-    setIdentifier("uththiyaisurudewamendis@gmail.com");
-    setPassword("Isuru2026!");
+    setIdentifier("isuru@isurugems.com");
+    setPassword("");
     setError(null);
   };
 

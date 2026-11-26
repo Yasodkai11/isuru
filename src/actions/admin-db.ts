@@ -111,6 +111,41 @@ export async function getAdminGemstonesAction(
   const limit = options?.limit ? Math.max(1, options.limit) : 50;
   const offset = (page - 1) * limit;
 
+  try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { data, error } = await dbSelect("gemstones", {
+        order: { column: "created_at", ascending: false },
+        limit: 5000,
+      });
+      if (!error && data) {
+        let gems = data.map(mapDbRowToGemstone);
+        if (options?.search?.trim()) {
+          const q = options.search.trim().toLowerCase();
+          gems = gems.filter(
+            (g) =>
+              g.name.toLowerCase().includes(q) ||
+              g.slug.toLowerCase().includes(q) ||
+              g.variety.toLowerCase().includes(q),
+          );
+        }
+        const total = gems.length;
+        const pageGems = gems.slice(offset, offset + limit);
+        return {
+          success: true,
+          message: `Retrieved ${pageGems.length} gemstones from mother.`,
+          data: pageGems,
+          total,
+          page,
+          limit,
+          totalPages: Math.max(1, Math.ceil(total / limit)),
+        };
+      }
+    }
+  } catch (err) {
+    console.warn("getAdminGemstonesAction mother query note:", err);
+  }
+
   if (!isSupabaseConfigured) {
     return {
       success: true,
@@ -194,6 +229,84 @@ export async function saveAdminGemstoneAction(gem: Gemstone): Promise<AdminActio
     };
   }
 
+  const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(gem.id);
+
+  const dbPayload: Record<string, unknown> = {
+    ...(isValidUuid ? { id: gem.id } : {}),
+    slug: gem.slug,
+    name: gem.name,
+    variety: gem.variety,
+    category: gem.category || null,
+    carat: Math.max(0.01, Number(gem.carat) || 1.0),
+    origin: gem.origin,
+    cut: gem.cut,
+    dimensions: gem.dimensions,
+    color: gem.color,
+    treatment: gem.treatment,
+    clarity: gem.clarity,
+    price: Math.max(0, Number(gem.price) || 0),
+    currency: gem.currency || "USD",
+    in_stock: gem.inStock,
+    featured: Boolean(gem.featured),
+    description: gem.description,
+    certificate_lab: gem.certificate.lab || "NGJA",
+    certificate_number: gem.certificate.number || "NGJA-PENDING",
+    certificate_pdf_url: gem.certificate.pdfUrl || null,
+    images: (gem.images || []) as unknown as Json,
+  };
+
+  try {
+    const { isMotherCanary, dbSelect, dbInsert, dbUpdate } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const existing = await dbSelect("gemstones", {
+        eq: { column: "slug", value: gem.slug },
+        limit: 1,
+      });
+      let row: Record<string, unknown> | null = null;
+      if (existing.data?.[0]) {
+        const { id: _omit, ...patch } = dbPayload;
+        const updated = await dbUpdate("gemstones", patch, {
+          column: "slug",
+          value: gem.slug,
+        });
+        if (updated.error) {
+          return {
+            success: false,
+            message: `Failed to save to mother: ${updated.error.message}`,
+            error: updated.error.message,
+          };
+        }
+        row = (updated.data?.[0] as Record<string, unknown>) ?? null;
+      } else {
+        const inserted = await dbInsert("gemstones", [dbPayload]);
+        if (inserted.error) {
+          return {
+            success: false,
+            message: `Failed to save to mother: ${inserted.error.message}`,
+            error: inserted.error.message,
+          };
+        }
+        row = (inserted.data?.[0] as Record<string, unknown>) ?? null;
+      }
+      revalidatePath("/admin/products");
+      revalidatePath("/admin");
+      revalidatePath("/gems");
+      revalidatePath(`/gems/${gem.slug}`);
+      return {
+        success: true,
+        message: `Gemstone "${gem.name}" saved to mother.`,
+        data: row ? mapDbRowToGemstone(row) : gem,
+      };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return {
+      success: false,
+      message: `Mother save exception: ${msg}`,
+      error: msg,
+    };
+  }
+
   if (!isSupabaseConfigured) {
     return {
       success: true,
@@ -205,35 +318,11 @@ export async function saveAdminGemstoneAction(gem: Gemstone): Promise<AdminActio
   try {
     const supabase = await createAdminClient();
 
-    // Check if ID is a valid UUID
-    const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(gem.id);
-
-    const dbPayload: Database["public"]["Tables"]["gemstones"]["Insert"] = {
-      ...(isValidUuid ? { id: gem.id } : {}),
-      slug: gem.slug,
-      name: gem.name,
-      variety: gem.variety,
-      carat: Math.max(0.01, Number(gem.carat) || 1.0),
-      origin: gem.origin,
-      cut: gem.cut,
-      dimensions: gem.dimensions,
-      color: gem.color,
-      treatment: gem.treatment,
-      clarity: gem.clarity,
-      price: Math.max(0, Number(gem.price) || 0),
-      currency: gem.currency || "USD",
-      in_stock: gem.inStock,
-      featured: Boolean(gem.featured),
-      description: gem.description,
-      certificate_lab: gem.certificate.lab || "NGJA",
-      certificate_number: gem.certificate.number || "NGJA-PENDING",
-      certificate_pdf_url: gem.certificate.pdfUrl || null,
-      images: (gem.images || []) as unknown as Json,
-    };
-
     const { data, error } = await supabase
       .from("gemstones")
-      .upsert(dbPayload, { onConflict: "slug" })
+      .upsert(dbPayload as Database["public"]["Tables"]["gemstones"]["Insert"], {
+        onConflict: "slug",
+      })
       .select()
       .single();
 
@@ -280,14 +369,76 @@ export async function deleteAdminGemstoneAction(idOrSlug: string): Promise<Admin
     };
   }
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
+  const identifierCol = isUuid ? "id" : "slug";
+
+  try {
+    const { isMotherCanary, dbSelect, dbUpdate, dbDelete } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const gemRes = await dbSelect("gemstones", {
+        eq: { column: identifierCol, value: idOrSlug },
+        limit: 1,
+      });
+      const gemRecord = gemRes.data?.[0] as { id?: string } | undefined;
+      if (gemRecord?.id) {
+        const refs = await dbSelect("order_items", {
+          eq: { column: "gem_id", value: gemRecord.id },
+          limit: 1,
+        });
+        if ((refs.data?.length ?? 0) > 0) {
+          await dbUpdate(
+            "gemstones",
+            { is_archived: true, in_stock: false },
+            { column: "id", value: gemRecord.id },
+          );
+          revalidatePath("/admin/products");
+          revalidatePath("/admin");
+          revalidatePath("/gems");
+          return {
+            success: true,
+            message:
+              "Gemstone is referenced in past acquisitions. Soft-archived to protect historical records.",
+          };
+        }
+      }
+      const { error } = await dbDelete("gemstones", {
+        column: identifierCol,
+        value: idOrSlug,
+      });
+      if (error) {
+        if (error.message.includes("foreign key") || error.code === "23503") {
+          await dbUpdate(
+            "gemstones",
+            { is_archived: true, in_stock: false },
+            { column: identifierCol, value: idOrSlug },
+          );
+          revalidatePath("/admin/products");
+          revalidatePath("/admin");
+          revalidatePath("/gems");
+          return {
+            success: true,
+            message:
+              "Gemstone has associated historical orders. Soft-archived to protect audit history.",
+          };
+        }
+        return { success: false, message: error.message, error: error.message };
+      }
+      revalidatePath("/admin/products");
+      revalidatePath("/admin");
+      revalidatePath("/gems");
+      return { success: true, message: "Gemstone deleted from mother." };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, message: msg, error: msg };
+  }
+
   if (!isSupabaseConfigured) {
     return { success: true, message: "Deleted locally." };
   }
 
   try {
     const supabase = await createAdminClient();
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
-    const identifierCol = isUuid ? "id" : "slug";
 
     // DATA-10: Check if gemstone is referenced in historical orders before attempting hard delete
     const { data: gemRecord } = await supabase
@@ -368,13 +519,35 @@ export async function toggleAdminGemstoneStockAction(idOrSlug: string, inStock: 
     };
   }
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
+
+  try {
+    const { isMotherCanary, dbUpdate } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbUpdate(
+        "gemstones",
+        { in_stock: inStock },
+        { column: isUuid ? "id" : "slug", value: idOrSlug },
+      );
+      if (error) {
+        return { success: false, message: error.message, error: error.message };
+      }
+      revalidatePath("/admin/products");
+      revalidatePath("/admin");
+      revalidatePath("/gems");
+      return { success: true, message: `Stock status updated to ${inStock ? "Available" : "Reserved/Sold"}.` };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, message: msg, error: msg };
+  }
+
   if (!isSupabaseConfigured) {
     return { success: true, message: "Toggled stock locally." };
   }
 
   try {
     const supabase = await createAdminClient();
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
 
     const { error } = isUuid
       ? await supabase.from("gemstones").update({ in_stock: inStock }).eq("id", idOrSlug)
@@ -408,13 +581,36 @@ export async function toggleAdminGemstoneFeaturedAction(idOrSlug: string, featur
     };
   }
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
+
+  try {
+    const { isMotherCanary, dbUpdate } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbUpdate(
+        "gemstones",
+        { featured },
+        { column: isUuid ? "id" : "slug", value: idOrSlug },
+      );
+      if (error) {
+        return { success: false, message: error.message, error: error.message };
+      }
+      revalidatePath("/admin/products");
+      revalidatePath("/admin");
+      revalidatePath("/");
+      revalidatePath("/gems");
+      return { success: true, message: `Featured status updated to ${featured ? "Featured" : "Standard"}.` };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, message: msg, error: msg };
+  }
+
   if (!isSupabaseConfigured) {
     return { success: true, message: "Toggled featured locally." };
   }
 
   try {
     const supabase = await createAdminClient();
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
 
     const { error } = isUuid
       ? await supabase.from("gemstones").update({ featured }).eq("id", idOrSlug)

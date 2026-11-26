@@ -12,7 +12,54 @@ import { Database } from "@/types/supabase";
  * Fast cached lookup for Next.js SSR generateMetadata.
  * Queries Supabase seo_records table if configured, otherwise falls back to seed defaults.
  */
+function mapSeoRow(data: {
+  id: string;
+  page_path: string;
+  page_title: string;
+  meta_title: string;
+  meta_description: string;
+  keywords?: string[] | null;
+  og_title?: string | null;
+  og_description?: string | null;
+  og_image?: string | null;
+  canonical_url: string;
+  schema_type?: string | null;
+  index_status?: string | null;
+  last_audited?: string | null;
+}): AdminSEORecord {
+  return {
+    id: data.id,
+    pagePath: data.page_path,
+    pageTitle: data.page_title,
+    metaTitle: data.meta_title,
+    metaDescription: data.meta_description,
+    keywords: data.keywords || [],
+    ogTitle: data.og_title || undefined,
+    ogDescription: data.og_description || undefined,
+    ogImage: data.og_image || undefined,
+    canonicalUrl: data.canonical_url,
+    schemaType: (data.schema_type as AdminSEORecord["schemaType"]) || "Organization",
+    indexStatus: (data.index_status as AdminSEORecord["indexStatus"]) || "indexed",
+    lastAudited: data.last_audited || new Date().toISOString(),
+  };
+}
+
 export const getSEORecordByPath = cache(async (path: string): Promise<AdminSEORecord | null> => {
+  try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { data, error } = await dbSelect("seo_records", {
+        eq: { column: "page_path", value: path },
+        limit: 1,
+      });
+      if (!error && data?.[0]) {
+        return mapSeoRow(data[0] as Parameters<typeof mapSeoRow>[0]);
+      }
+    }
+  } catch (err) {
+    console.warn(`[getSEORecordByPath] Mother lookup failed for ${path}:`, err);
+  }
+
   if (isSupabaseConfigured) {
     try {
       const supabase = await createClient();
@@ -25,21 +72,7 @@ export const getSEORecordByPath = cache(async (path: string): Promise<AdminSEORe
         .maybeSingle();
 
       if (!error && data) {
-        return {
-          id: data.id,
-          pagePath: data.page_path,
-          pageTitle: data.page_title,
-          metaTitle: data.meta_title,
-          metaDescription: data.meta_description,
-          keywords: data.keywords || [],
-          ogTitle: data.og_title || undefined,
-          ogDescription: data.og_description || undefined,
-          ogImage: data.og_image || undefined,
-          canonicalUrl: data.canonical_url,
-          schemaType: (data.schema_type as AdminSEORecord["schemaType"]) || "Organization",
-          indexStatus: (data.index_status as AdminSEORecord["indexStatus"]) || "indexed",
-          lastAudited: data.last_audited || new Date().toISOString(),
-        };
+        return mapSeoRow(data);
       }
     } catch (err) {
       console.warn(`[getSEORecordByPath] Falling back to seed for ${path}:`, err);
