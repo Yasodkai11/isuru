@@ -9,7 +9,7 @@ import {
   startAdminGoogleOAuthAction,
   startCollectorGoogleOAuthAction,
 } from "@/actions/auth";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -103,6 +103,14 @@ export function LoginForm({
         setError(
           result.message ||
             "Google sign-in is not configured. Please use email and password.",
+        );
+        setGoogleLoading(false);
+        return;
+      }
+
+      if (!isSupabaseConfigured) {
+        setError(
+          "Google sign-in is not configured for this environment. Please use email and password.",
         );
         setGoogleLoading(false);
         return;

@@ -10,7 +10,7 @@ import { MobileNav } from "./mobile-nav";
 import { Input } from "@/components/ui/input";
 import { BRAND } from "@/lib/constants";
 import { getCurrentUserAction, logoutAction, CurrentUserSession } from "@/actions/auth";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -53,6 +53,12 @@ export function Header() {
       } catch {}
     }
     loadUser();
+
+    if (!isSupabaseConfigured) {
+      return () => {
+        isMounted = false;
+      };
+    }
 
     const supabase = createClient();
     const {
@@ -230,8 +236,10 @@ export function Header() {
                       type="button"
                       onClick={async () => {
                         setUserMenuOpen(false);
-                        const supabase = createClient();
-                        await supabase.auth.signOut();
+                        if (isSupabaseConfigured) {
+                          const supabase = createClient();
+                          await supabase.auth.signOut();
+                        }
                         await logoutAction();
                       }}
                       className="w-full text-left px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50 flex items-center gap-2 rounded-xs transition-colors font-medium cursor-pointer"

@@ -10,7 +10,7 @@ import { BRAND } from "@/lib/constants";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CurrentUserSession, logoutAction } from "@/actions/auth";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -150,8 +150,10 @@ export function MobileNav({ isOpen, onClose, session }: MobileNavProps) {
                   type="button"
                   onClick={async () => {
                     onClose();
-                    const supabase = createClient();
-                    await supabase.auth.signOut();
+                    if (isSupabaseConfigured) {
+                      const supabase = createClient();
+                      await supabase.auth.signOut();
+                    }
                     await logoutAction();
                   }}
                   className="flex items-center gap-2 w-full text-left py-2 px-3 text-xs text-red-700 hover:bg-red-50 rounded-xs transition-colors cursor-pointer"

@@ -7,7 +7,7 @@ import { AdminHeader } from "./admin-header";
 import { AdminAuthBarrier } from "./admin-auth-barrier";
 import { getCurrentUserAction, CurrentUserSession } from "@/actions/auth";
 import { getAdminGemstonesAction } from "@/actions/admin-db";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useAdminStore } from "@/stores/admin-store";
 
 export function AdminLayoutShell({ children }: { children: React.ReactNode }) {
@@ -61,7 +61,13 @@ export function AdminLayoutShell({ children }: { children: React.ReactNode }) {
 
     checkAuth();
 
-    // Listen for auth state changes on client
+    if (!isSupabaseConfigured) {
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    // Listen for auth state changes on client (soak/legacy Supabase Auth only)
     const supabase = createClient();
     const {
       data: { subscription },

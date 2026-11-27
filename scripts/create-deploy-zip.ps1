@@ -1,4 +1,4 @@
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+﻿Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root = $PSScriptRoot | Split-Path -Parent
 $deployZipPath = Join-Path $root "isuru-gems-hostinger-deploy.zip"
@@ -21,6 +21,7 @@ $itemsToCopy = @(
     "supabase",
     "package.json",
     "package-lock.json",
+    ".npmrc",
     "server.js",
     "next.config.ts",
     "tsconfig.json",
@@ -45,6 +46,37 @@ foreach ($item in $itemsToCopy) {
     if (Test-Path $srcPath) {
         $destPath = Join-Path $tempFolder $item
         Copy-Item -Path $srcPath -Destination $destPath -Recurse -Force
+    }
+}
+
+# Hostinger cannot install @imgly/background-removal-node (onnxruntime-node CUDA
+# binary 404). Strip it from the deploy package.json / lockfile; keep it locally
+# for `npm run images:process` only. Use Node (UTF-8 no BOM) — PowerShell
+# Set-Content -Encoding utf8 writes a BOM that breaks Next.js JSON.parse.
+$deployPkgPath = Join-Path $tempFolder "package.json"
+if (Test-Path $deployPkgPath) {
+    Write-Host "Deploy sanitize: stripping @imgly/background-removal-node via Node..."
+    node -e @"
+const fs = require('fs');
+const path = process.argv[1];
+const pkg = JSON.parse(fs.readFileSync(path, 'utf8'));
+if (pkg.devDependencies && pkg.devDependencies['@imgly/background-removal-node']) {
+  delete pkg.devDependencies['@imgly/background-removal-node'];
+  console.log('removed @imgly/background-removal-node from devDependencies');
+}
+if (pkg.overrides && pkg.overrides['@imgly/background-removal-node']) {
+  delete pkg.overrides['@imgly/background-removal-node'];
+  console.log('removed @imgly override');
+}
+fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
+"@ $deployPkgPath
+
+    Write-Host "Deploy sanitize: regenerating package-lock.json without imgly/onnxruntime..."
+    Push-Location $tempFolder
+    try {
+        npm install --package-lock-only --ignore-scripts --no-audit --no-fund | Out-Host
+    } finally {
+        Pop-Location
     }
 }
 

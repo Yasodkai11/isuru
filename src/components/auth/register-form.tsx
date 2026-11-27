@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { registerAction } from "@/actions/auth";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,14 @@ export function RegisterForm() {
     setGoogleLoading(true);
     setError(null);
     try {
+      if (!isSupabaseConfigured) {
+        setError(
+          "Google sign-up is not configured for this environment. Please register with email below.",
+        );
+        setGoogleLoading(false);
+        return;
+      }
+
       const supabase = createClient();
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",

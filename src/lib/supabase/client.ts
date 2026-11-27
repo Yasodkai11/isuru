@@ -1,6 +1,12 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { Database } from "@/types/supabase";
 
+/** True when browser Supabase Auth keys are present (soak/legacy). Mother canary omits these. */
+export const isSupabaseConfigured = Boolean(
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim(),
+);
+
 /**
  * Creates a Supabase client for client-side components using NEXT_PUBLIC keys.
  * Never includes or exposes service-role keys.

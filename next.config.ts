@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   experimental: {
+    agentUpgrade: "security",
     inlineCss: true,
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
