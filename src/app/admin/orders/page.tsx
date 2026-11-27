@@ -73,9 +73,10 @@ export default function AdminOrdersPage() {
   const [customsNumberInput, setCustomsNumberInput] = useState("");
 
   const loadRealOrders = async () => {
+    setLoading(true);
     try {
       const res = await getAdminOrdersAction();
-      if (res.success && res.data && res.data.length > 0) {
+      if (res.success && res.data) {
         setOrders(res.data);
       }
     } catch (err) {

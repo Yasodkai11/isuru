@@ -44,7 +44,7 @@ export interface AdminPaginationOptions {
 
 interface DbOrderRow {
   id: string;
-  created_at: string;
+  created_at: string | Date;
   customer_name: string;
   email: string;
   phone: string;
@@ -58,7 +58,67 @@ interface DbOrderRow {
   tracking_carrier?: string | null;
   tracking_number?: string | null;
   customs_declaration_number?: string | null;
-  dispatched_at?: string | null;
+  dispatched_at?: string | Date | null;
+}
+
+function mapDbOrderRowToAdminOrder(
+  row: DbOrderRow,
+  orderItems?: DbOrderItemRow[]
+): AdminOrder {
+  const realItems =
+    Array.isArray(orderItems) && orderItems.length > 0
+      ? orderItems.map((item) => ({
+          gemId: item.gem_id || "gem-item",
+          name: item.gem_name || "Ceylon Gemstone",
+          variety: item.variety || "Ceylon Corundum",
+          carat: Number(item.carat) || 1.0,
+          price: Number(item.price) || 0,
+          image: "/isuru_images/blue1.webp",
+          certificateLab: "NGJA Certified",
+          certificateNumber: "NGJA-LOT",
+        }))
+      : [
+          {
+            gemId: "gem-ceylon",
+            name:
+              row.notes?.split("|")[1]?.replace("Items:", "")?.trim() ||
+              "Natural Ceylon Gemstone Acquisition",
+            variety: "Ceylon Sapphire",
+            carat: 3.5,
+            price: Number(row.total_amount),
+            image: "/isuru_images/blue1.webp",
+            certificateLab: "GRS & NGJA",
+            certificateNumber: "NGJA-2024",
+          },
+        ];
+
+  const paymentMethodMatch = row.notes?.match(/Payment Method:\s*([^|]+)/i);
+  const paymentMethod = paymentMethodMatch
+    ? paymentMethodMatch[1].trim()
+    : "Bank Escrow Wire Transfer";
+
+  return {
+    id: row.id,
+    createdAt:
+      row.created_at instanceof Date
+        ? row.created_at.toISOString()
+        : String(row.created_at),
+    customerName: row.customer_name,
+    email: row.email,
+    phone: row.phone,
+    shippingAddress: row.shipping_address,
+    city: row.city,
+    country: row.country,
+    totalAmount: Number(row.total_amount),
+    currency: (row.currency as "USD" | "LKR") || "USD",
+    status: row.status as OrderStatus,
+    paymentMethod,
+    notes: row.notes || undefined,
+    trackingCarrier: row.tracking_carrier || undefined,
+    trackingNumber: row.tracking_number || undefined,
+    customsDeclarationNumber: row.customs_declaration_number || undefined,
+    items: realItems,
+  };
 }
 
 interface DbOrderItemRow {
@@ -652,6 +712,71 @@ export async function getAdminOrdersAction(
   const limit = options?.limit ? Math.max(1, options.limit) : 50;
   const offset = (page - 1) * limit;
 
+  try {
+    const { isMotherCanary, dbSelect } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { data, error } = await dbSelect<DbOrderRow>("orders", {
+        order: { column: "created_at", ascending: false },
+        limit: 5000,
+      });
+
+      if (error) {
+        return {
+          success: false,
+          message: `Failed to load orders from mother: ${error.message}`,
+          error: error.message,
+          data: [],
+        };
+      }
+
+      const allRows = data ?? [];
+      if (allRows.length === 0) {
+        return {
+          success: true,
+          message: "No orders recorded yet.",
+          data: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 1,
+        };
+      }
+
+      const itemsRes = await dbSelect<DbOrderItemRow>("order_items", {
+        limit: 10000,
+      });
+      const itemsByOrder = new Map<string, DbOrderItemRow[]>();
+      for (const item of itemsRes.data ?? []) {
+        if (!item.order_id) continue;
+        const list = itemsByOrder.get(item.order_id) ?? [];
+        list.push(item);
+        itemsByOrder.set(item.order_id, list);
+      }
+
+      const total = allRows.length;
+      const pageRows =
+        options?.limit || options?.page
+          ? allRows.slice(offset, offset + limit)
+          : allRows;
+
+      const orders = pageRows.map((row) =>
+        mapDbOrderRowToAdminOrder(row, itemsByOrder.get(row.id))
+      );
+
+      return {
+        success: true,
+        message: `Retrieved ${orders.length} real orders from mother.`,
+        data: orders,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      };
+    }
+  } catch (err) {
+    console.warn("getAdminOrdersAction mother query note:", err);
+  }
+
   if (!isSupabaseConfigured) {
     return {
       success: true,
@@ -691,51 +816,9 @@ export async function getAdminOrdersAction(
       };
     }
 
-    const orders: AdminOrder[] = (data as unknown as Array<DbOrderRow & { order_items?: DbOrderItemRow[] }>).map((row) => {
-      const realItems = Array.isArray(row.order_items) && row.order_items.length > 0
-        ? row.order_items.map((item) => ({
-          gemId: item.gem_id || "gem-item",
-          name: item.gem_name || "Ceylon Gemstone",
-          variety: item.variety || "Ceylon Corundum",
-          carat: Number(item.carat) || 1.0,
-          price: Number(item.price) || 0,
-          image: "/isuru_images/blue1.webp",
-          certificateLab: "NGJA Certified",
-          certificateNumber: "NGJA-LOT",
-        }))
-        : [
-          {
-            gemId: "gem-ceylon",
-            name: row.notes?.split("|")[1]?.replace("Items:", "")?.trim() || "Natural Ceylon Gemstone Acquisition",
-            variety: "Ceylon Sapphire",
-            carat: 3.5,
-            price: Number(row.total_amount),
-            image: "/isuru_images/blue1.webp",
-            certificateLab: "GRS & NGJA",
-            certificateNumber: "NGJA-2024",
-          },
-        ];
-
-      return {
-        id: row.id,
-        createdAt: row.created_at,
-        customerName: row.customer_name,
-        email: row.email,
-        phone: row.phone,
-        shippingAddress: row.shipping_address,
-        city: row.city,
-        country: row.country,
-        totalAmount: Number(row.total_amount),
-        currency: (row.currency as "USD" | "LKR") || "USD",
-        status: row.status as OrderStatus,
-        paymentMethod: "Bank Escrow Wire Transfer",
-        notes: row.notes || undefined,
-        trackingCarrier: row.tracking_carrier || undefined,
-        trackingNumber: row.tracking_number || undefined,
-        customsDeclarationNumber: row.customs_declaration_number || undefined,
-        items: realItems,
-      };
-    });
+    const orders: AdminOrder[] = (
+      data as unknown as Array<DbOrderRow & { order_items?: DbOrderItemRow[] }>
+    ).map((row) => mapDbOrderRowToAdminOrder(row, row.order_items));
 
     const total = count ?? orders.length;
 
@@ -776,6 +859,25 @@ export async function updateAdminOrderStatusAction(orderId: string, status: Orde
     };
   }
 
+  try {
+    const { isMotherCanary, dbUpdate } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbUpdate(
+        "orders",
+        { status },
+        { column: "id", value: orderId }
+      );
+      if (error) return { success: false, message: error.message, error: error.message };
+      revalidatePath("/admin/orders");
+      revalidatePath("/admin");
+      revalidatePath("/account");
+      return { success: true, message: `Order status set to ${status}.` };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, message: msg, error: msg };
+  }
+
   if (!isSupabaseConfigured) return { success: true, message: "Updated locally." };
 
   try {
@@ -811,17 +913,38 @@ export async function updateAdminOrderTrackingAction(
     };
   }
 
+  const trackingPatch = {
+    tracking_carrier: carrier,
+    tracking_number: trackingNumber,
+    customs_declaration_number: customsDeclarationNumber || null,
+    dispatched_at: new Date().toISOString(),
+    status: "dispatched",
+  };
+
+  try {
+    const { isMotherCanary, dbUpdate } = await import("@/lib/site-db");
+    if (isMotherCanary()) {
+      const { error } = await dbUpdate(
+        "orders",
+        trackingPatch,
+        { column: "id", value: orderId }
+      );
+      if (error) return { success: false, message: error.message, error: error.message };
+      revalidatePath("/admin/orders");
+      revalidatePath("/admin");
+      revalidatePath("/account");
+      return { success: true, message: "Armored transport tracking details persisted to database." };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, message: msg, error: msg };
+  }
+
   if (!isSupabaseConfigured) return { success: true, message: "Updated tracking locally." };
 
   try {
     const supabase = await createAdminClient();
-    const updatePayload: Database["public"]["Tables"]["orders"]["Update"] = {
-      tracking_carrier: carrier,
-      tracking_number: trackingNumber,
-      customs_declaration_number: customsDeclarationNumber || null,
-      dispatched_at: new Date().toISOString(),
-      status: "dispatched",
-    };
+    const updatePayload: Database["public"]["Tables"]["orders"]["Update"] = trackingPatch;
 
     const { error } = await supabase.from("orders").update(updatePayload).eq("id", orderId);
     if (error) return { success: false, message: error.message, error: error.message };

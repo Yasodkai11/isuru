@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { checkoutSchema, CheckoutInput } from "@/schemas/checkout";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -125,6 +126,11 @@ async function processOrderOnMother(input: {
         );
       }
     });
+
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin");
+    revalidatePath("/gems");
+    revalidatePath("/account");
 
     return {
       success: true,
