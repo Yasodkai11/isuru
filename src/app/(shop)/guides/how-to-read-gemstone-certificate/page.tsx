@@ -39,7 +39,7 @@ const faqs: GuideFAQ[] = [
   {
     question: "What exact wording indicates that a sapphire is unheated on a certificate?",
     directAnswer:
-      "On a GIA report, look for the phrase 'No indications of heating' or 'No indications of thermal enhancement'. On a GRS report, look for the treatment code 'H' (heated) versus 'No indication of thermal treatment' / 'H(a)' / 'H(b)'. On NGJA reports, look for 'Natural Corundum — Unheated'.",
+      "On a GIA report, look for the phrase 'No indications of heating' or 'No indications of thermal enhancement'. On a GRS report, look for the treatment code 'H' (heated) versus 'No indication of thermal treatment' / 'H(a)' / 'H(b)'. On NGJA reports, look for 'Natural Corundum - Unheated'.",
     detail:
       "If the report states 'Indications of heating present' or 'Thermal enhancement observed', the stone has been heat-treated and should be priced accordingly.",
   },
@@ -80,10 +80,10 @@ export default function HowToReadGemstoneCertificateGuidePage() {
           1. The Gemological Passport: Why Certification Matters
         </h2>
         <p>
-          In the high-value gemstone trade, an unauthenticated gemstone is merely an unverified claim. A genuine gemological identification report—issued by an independent, internationally accredited laboratory—acts as the definitive passport of a precious stone. It protects buyers against synthetic lookalikes, discloses subtle thermal or chemical treatments, and substantiates geographical provenance.
+          In the high-value gemstone trade, an unauthenticated gemstone is merely an unverified claim. A genuine gemological identification report-issued by an independent, internationally accredited laboratory-acts as the definitive passport of a precious stone. It protects buyers against synthetic lookalikes, discloses subtle thermal or chemical treatments, and substantiates geographical provenance.
         </p>
         <p>
-          However, reading a gemological certificate requires literacy in specialized laboratory nomenclature. Knowing where to look on a report—and understanding the difference between innocuous comments and critical red flags—is an essential skill for any serious collector or jewelry buyer.
+          However, reading a gemological certificate requires literacy in specialized laboratory nomenclature. Knowing where to look on a report-and understanding the difference between innocuous comments and critical red flags-is an essential skill for any serious collector or jewelry buyer.
         </p>
       </section>
 

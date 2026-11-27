@@ -1,4 +1,4 @@
-# Isuru Gems E-commerce — Complete Technical & On-Page SEO Audit Report
+# Isuru Gems E-commerce - Complete Technical & On-Page SEO Audit Report
 
 **Website:** Isuru Gems (`https://isuruceylon.com`)  
 **Framework:** Next.js 16.4.0 (App Router), React 19.3.0, TypeScript  

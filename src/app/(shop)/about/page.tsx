@@ -251,7 +251,7 @@ export default function AboutPage() {
               Our Vision: Connecting Ceylon to the Global Market
             </h2>
             <p className="text-sm sm:text-base text-[#2B2B2B]/85 leading-relaxed max-w-3xl mx-auto">
-              Our primary goal is to make genuine, high-quality Sri Lankan gemstones easily and transparently accessible to buyers around the world. By using modern digital platforms, we aim to bridge the gap between traditional mining communities and international buyers—reducing dependence on intermediaries and ensuring greater transparency, authenticity, and fair pricing.
+              Our primary goal is to make genuine, high-quality Sri Lankan gemstones easily and transparently accessible to buyers around the world. By using modern digital platforms, we aim to bridge the gap between traditional mining communities and international buyers-reducing dependence on intermediaries and ensuring greater transparency, authenticity, and fair pricing.
             </p>
           </section>
 
@@ -308,7 +308,7 @@ export default function AboutPage() {
         <div className="relative bg-[#FDFBF7] border border-[#B8924A]/40 p-10 sm:p-14 text-center space-y-6 max-w-4xl mx-auto shadow-md">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-[#B8924A] font-semibold">
             <Sparkles className="w-4 h-4 text-[#B8924A]" />
-            {SEO_CONFIG.brand.name} — A LEGACY OF GEMS. A FUTURE OF TRUST.
+            {SEO_CONFIG.brand.name} - A LEGACY OF GEMS. A FUTURE OF TRUST.
           </div>
           
           <h3 className="font-serif text-3xl sm:text-4xl text-[#5E0F1E] font-normal leading-tight">

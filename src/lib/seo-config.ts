@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ISURU CEYLON GEMS — AUTHORITATIVE SEO, GEO & AEO CONFIGURATION
+ * ISURU CEYLON GEMS - AUTHORITATIVE SEO, GEO & AEO CONFIGURATION
  * ============================================================================
  * Single source of truth for:
  * - Canonical Brand Entity & Naming
@@ -59,7 +59,7 @@ export const SEO_CONFIG = {
   // 4. PHYSICAL LOCATION (RATNAPURA)
   locations: {
     ratnapura: {
-      name: "Isuru Ceylon Gems — Ratnapura Bureau & Lapidary",
+      name: "Isuru Ceylon Gems - Ratnapura Bureau & Lapidary",
       hubType: "Mining Operations, Lapidary Atelier & Mine-Head Trade",
       address: {
         streetAddress: "Main Street",

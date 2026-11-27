@@ -704,7 +704,7 @@ export function OurStory() {
                 <span className="float-left text-5xl sm:text-6xl font-serif text-[#B8924A] leading-[0.78] pr-3 pt-1.5 font-semibold select-none">
                   G
                 </span>
-                emstones are more than just precious stones. They represent generations of experience, knowledge, trust, and heritage. Founded on the deep-rooted mining legacies of my late grandfathers—Reginald Mendis (b. 1922) and plantation proprietor Premaratne Pathinayake—Isuru Gems bridges generations of traditional Sri Lankan gem trading with the opportunities of the modern digital world.
+                emstones are more than just precious stones. They represent generations of experience, knowledge, trust, and heritage. Founded on the deep-rooted mining legacies of my late grandfathers-Reginald Mendis (b. 1922) and plantation proprietor Premaratne Pathinayake-Isuru Gems bridges generations of traditional Sri Lankan gem trading with the opportunities of the modern digital world.
               </motion.p>
 
               {/* Paragraph 2: Professional knowledge and vision */}
@@ -712,7 +712,7 @@ export function OurStory() {
                 variants={textItemVariants}
                 className="text-base sm:text-[17px] text-[#2B2B2B]/85 leading-relaxed font-normal"
               >
-                As a registered gemstone dealer under the National Gem and Jewellery Authority of Sri Lanka (Registration Number: <strong>202610DL42288</strong>), we combine childhood passion with professional gemological science studied in depth since 2020. Our vision is to connect natural Ceylon treasures directly with collectors and buyers worldwide—reducing dependence on intermediaries with authenticity, transparency, and trust.
+                As a registered gemstone dealer under the National Gem and Jewellery Authority of Sri Lanka (Registration Number: <strong>202610DL42288</strong>), we combine childhood passion with professional gemological science studied in depth since 2020. Our vision is to connect natural Ceylon treasures directly with collectors and buyers worldwide-reducing dependence on intermediaries with authenticity, transparency, and trust.
               </motion.p>
 
               {/* Stats Row with count-up numbers */}

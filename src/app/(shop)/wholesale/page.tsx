@@ -80,7 +80,7 @@ const WHOLESALE_FAQS = [
     directAnswer:
       "Wholesale consignments are securely handled through bonded export couriers with 100% full-value transit insurance. Shipments are processed through the National Gem and Jewellery Authority export division at Colombo airport, with all export declarations, Kimberley Process compliance, and commercial carnets fully prepared.",
     detail:
-      "We utilize specialized secure logistics carriers—including Brink's, Malca-Amit, FedEx Priority, and DHL Express—with door-to-door tracking and direct airport-to-vault transit guarantees.",
+      "We utilize specialized secure logistics carriers-including Brink's, Malca-Amit, FedEx Priority, and DHL Express-with door-to-door tracking and direct airport-to-vault transit guarantees.",
   },
 ];
 

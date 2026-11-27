@@ -7,16 +7,16 @@ This guide walks you through deploying the **Isuru Gems** Next.js eCommerce appl
 ## 📦 What's Inside the Deployment Archive (`isuru-gems-hostinger-deploy.zip`)
 
 The deployment zip is a clean deployment package configured specifically for Hostinger's build and runtime pipeline:
-- `server.js` — The production Node.js HTTP server runtime launcher
-- `src/` & `public/` — Application source code and static assets (gemstones, logos, UI)
-- `package.json` — Pre-configured with:
+- `server.js` - The production Node.js HTTP server runtime launcher
+- `src/` & `public/` - Application source code and static assets (gemstones, logos, UI)
+- `package.json` - Pre-configured with:
   - `"build": "next build --webpack"` (Webpack production build; avoids Hostinger Turbopack PostCSS worker crashes)
   - `"start": "node server.js"` (Starts the production HTTP server)
   - `"serve": "node server.js"` (Alternative runtime server launcher)
-- `ecosystem.config.cjs` — PM2 process manager configuration (runs `node server.js` directly)
-- `.htaccess.example` — Reverse proxy configuration for Apache / LiteSpeed web servers
-- `.env.example` — Template with all required Supabase and API environment variables
-- `next.config.ts`, `tsconfig.json`, `postcss.config.mjs` — Build configuration files
+- `ecosystem.config.cjs` - PM2 process manager configuration (runs `node server.js` directly)
+- `.htaccess.example` - Reverse proxy configuration for Apache / LiteSpeed web servers
+- `.env.example` - Template with all required Supabase and API environment variables
+- `next.config.ts`, `tsconfig.json`, `postcss.config.mjs` - Build configuration files
 
 > [!IMPORTANT]
 > **Clean Linux install**: The uploaded archive intentionally excludes `.next/` and `node_modules/`. Use Node.js `22.x` and run `npm ci` on the Linux host before `npm run build`; this installs the exact dependency versions in `package-lock.json`, including the matching native binaries. If deploying over an existing application directory, remove its old `node_modules/` and `.next/` first.

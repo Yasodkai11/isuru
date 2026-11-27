@@ -1,4 +1,4 @@
-# Isuru Gems Ceylon — Comprehensive Technical & Commercial SEO Audit
+# Isuru Gems Ceylon - Comprehensive Technical & Commercial SEO Audit
 
 **Website:** Isuru Ceylon / Isuru Gems (`https://isuruceylon.com`)  
 **Technology Stack:** Next.js 16.4.0 (App Router), React 19.3.0, TypeScript, Tailwind CSS v4  

@@ -34,7 +34,7 @@ const faqs: GuideFAQ[] = [
     directAnswer:
       "Ratnapura is the capital of the Sabaragamuwa Province in southwestern Sri Lanka, situated in the fertile river valley below Adam's Peak (Sri Pada). In Sanskrit and Sinhalese, 'Ratnapura' literally translates to 'City of Gems' (Ratna = Gem, Pura = City), so named because it sits atop one of the densest alluvial gem gravel beds on planet Earth.",
     detail:
-      "For over 2,500 years, Ratnapura has yielded an astonishing variety of precious minerals from a single river basin—including Royal Blue Sapphires, Padparadschas, Rubies, Alexandrite, Cat's Eyes, Spinels, and Tourmalines.",
+      "For over 2,500 years, Ratnapura has yielded an astonishing variety of precious minerals from a single river basin-including Royal Blue Sapphires, Padparadschas, Rubies, Alexandrite, Cat's Eyes, Spinels, and Tourmalines.",
   },
   {
     question: "How is traditional gem mining conducted in Ratnapura?",
@@ -80,7 +80,7 @@ export default function RatnapuraGemMiningHeritageGuidePage() {
           1. The Valley of Precious Stones: 2,500 Years of Continuous Mining
         </h2>
         <p>
-          Nestled within the lush mist-shrouded valleys of the Sabaragamuwa Province, under the towering shadow of sacred Adam’s Peak (Sri Pada), lies Ratnapura—the historic "City of Gems". While historical gem deposits in Kashmir, Golconda, and Colombia have experienced boom-and-bust depletion cycles, the river gravels of Ratnapura have yielded precious corundum continuously for over two thousand five hundred years.
+          Nestled within the lush mist-shrouded valleys of the Sabaragamuwa Province, under the towering shadow of sacred Adam’s Peak (Sri Pada), lies Ratnapura-the historic "City of Gems". While historical gem deposits in Kashmir, Golconda, and Colombia have experienced boom-and-bust depletion cycles, the river gravels of Ratnapura have yielded precious corundum continuously for over two thousand five hundred years.
         </p>
         <p>
           Historical accounts from Roman historian Pliny the Elder (1st Century CE), Arabian traveler Ibn Battuta (14th Century CE), and Venetian explorer Marco Polo all recount the dazzling rubies and sovereign royal sapphires extracted from the alluvial riverbeds of Ceylon. Marco Polo famously recorded that the island possessed the most magnificent rubies in the known world, "such as were not to be found elsewhere."
@@ -121,10 +121,10 @@ export default function RatnapuraGemMiningHeritageGuidePage() {
           4. River Washing with Woven Wattiya Baskets
         </h2>
         <p>
-          Once hoisted to the surface, the raw illam is transported to a washing site—often a calm bend in the Kalu Ganga (Black River) or a purpose-built washing canal.
+          Once hoisted to the surface, the raw illam is transported to a washing site-often a calm bend in the Kalu Ganga (Black River) or a purpose-built washing canal.
         </p>
         <p>
-          Miners place several shovelfuls of gravel into a <em>wattiya</em>—a shallow, conical basket woven tightly from seasoned wild bamboo strips. Submerging the basket into waist-deep water, the washer imparts a continuous swirling circular motion. The turbulent water lifts the lighter silt, quartz pebbles, and mud, washing them over the flared rim.
+          Miners place several shovelfuls of gravel into a <em>wattiya</em>-a shallow, conical basket woven tightly from seasoned wild bamboo strips. Submerging the basket into waist-deep water, the washer imparts a continuous swirling circular motion. The turbulent water lifts the lighter silt, quartz pebbles, and mud, washing them over the flared rim.
         </p>
         <p>
           Due to their high density, the precious corundum crystals quickly migrate to the very apex at the center bottom of the cone. With a decisive flick of the wrist, the washer lifts the basket into the golden morning sunlight. In seconds, experienced eyes identify the unmistakable electric blue, scarlet red, or lotus pink flashes of unheated natural gemstones.

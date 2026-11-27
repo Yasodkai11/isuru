@@ -63,7 +63,7 @@ export async function authenticateAdmin(
 }
 
 /**
- * Staff Google on mother. Never creates admin_users — Google email must already
+ * Staff Google on mother. Never creates admin_users - Google email must already
  * be an active row (or already linked via google_sub).
  */
 export async function authenticateAdminFromGoogle(input: {

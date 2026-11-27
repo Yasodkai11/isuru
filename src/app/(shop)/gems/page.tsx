@@ -138,14 +138,14 @@ const GEM_FAQS = [
   {
     question: "What is pigeon blood ruby?",
     directAnswer:
-      "Pigeon blood ruby denotes the most coveted color grade in precious corundum—a vivid, intensely saturated red with an electrifying scarlet fluorescence. Natural Ceylon rubies are particularly prized for their radiant internal fire and transparency, glowing with dramatic crimson luminosity in both natural sunlight and evening candlelight.",
+      "Pigeon blood ruby denotes the most coveted color grade in precious corundum-a vivid, intensely saturated red with an electrifying scarlet fluorescence. Natural Ceylon rubies are particularly prized for their radiant internal fire and transparency, glowing with dramatic crimson luminosity in both natural sunlight and evening candlelight.",
     detail:
       "This glow is caused by high chromium content paired with very low iron, allowing the crystal to fluoresce pure red under ultraviolet light wavelengths.",
   },
   {
     question: "How do I verify a gemstone certificate (GIA / GRS / GIC / NGJA)?",
     directAnswer:
-      "Every gemstone from Isuru Ceylon Gems includes a verifiable identification report from world-renowned independent laboratories—including GIA, GRS, GIC (Gemmological Institute of Colombo), or NGJA. You can verify authentication online by entering the report number and carat weight into the issuing laboratory’s official verification portal or scanning the QR code.",
+      "Every gemstone from Isuru Ceylon Gems includes a verifiable identification report from world-renowned independent laboratories-including GIA, GRS, GIC (Gemmological Institute of Colombo), or NGJA. You can verify authentication online by entering the report number and carat weight into the issuing laboratory’s official verification portal or scanning the QR code.",
     detail:
       "The online database displays a digital facsimile of the original dossier, allowing you to cross-reference millimeter dimensions, cut, and weight directly with the physical stone.",
   },

@@ -7,7 +7,7 @@ const PILLARS = [
   {
     icon: MapPin,
     title: "Sri Lankan Heritage",
-    desc: "Direct origin from Ratnapura — the legendary City of Gems. Over six decades of trusted artisanal mastery and pit-to-vault provenance.",
+    desc: "Direct origin from Ratnapura - the legendary City of Gems. Over six decades of trusted artisanal mastery and pit-to-vault provenance.",
   },
   {
     icon: Gem,

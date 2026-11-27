@@ -1,4 +1,4 @@
-# Isuru Gems Ceylon — Full-Stack Technical Audit Report
+# Isuru Gems Ceylon - Full-Stack Technical Audit Report
 **Auditor Roles:** Senior SEO Specialist, Application Security Engineer & PostgreSQL/Supabase DBA  
 **Application:** Isuru Gems (`https://isuruceylon.com`)  
 **Technology Stack:** Next.js 16.4.0 (App Router), React 19.3.0, TypeScript 5, Tailwind CSS v4, Supabase (PostgreSQL 15+, Auth, Storage, PostgREST)  
@@ -36,7 +36,7 @@ One minor optimization area was identified:
 
 ---
 
-## 2. Area 1: Search Engine Optimization (SEO) — Score: 100.0%
+## 2. Area 1: Search Engine Optimization (SEO) - Score: 100.0%
 
 ### SEO Scoring Methodology & Calculation
 - Total Checks: 10
@@ -62,7 +62,7 @@ $$\text{SEO Score} = 10 \times 10.0\% = 100.0\%$$
 
 ---
 
-## 3. Area 2: Application Security — Score: 100.0%
+## 3. Area 2: Application Security - Score: 100.0%
 
 ### Security Scoring Methodology & Calculation
 - Total Checks: 12
@@ -88,7 +88,7 @@ $$\text{Security Score} = (10\% \times 4) + (8\% \times 6) + (6\% \times 1) + (6
 
 ---
 
-## 4. Area 3: Database Indexes & Query Performance — Score: 100.0%
+## 4. Area 3: Database Indexes & Query Performance - Score: 100.0%
 
 ### Database Scoring Methodology & Calculation
 - Total Checks: 10

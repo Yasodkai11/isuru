@@ -80,7 +80,7 @@ export default function CeylonBlueSapphireBuyingGuidePage() {
           1. The Sovereign Gem of Serendib: Understanding Ceylon Corundum
         </h2>
         <p>
-          For over twenty-five centuries, the island nation of Sri Lanka—known historically to Arab traders as Serendib and to Roman scholars as Taprobane—has served as the premier source of precious sapphire. From King Solomon presenting Ceylon gems to the Queen of Sheba, to the legendary 12-carat Royal Blue engagement sapphire worn by Princess Diana and the Princess of Wales, Ceylon sapphires have defined royal regalia and luxury connoisseurship across generations.
+          For over twenty-five centuries, the island nation of Sri Lanka-known historically to Arab traders as Serendib and to Roman scholars as Taprobane-has served as the premier source of precious sapphire. From King Solomon presenting Ceylon gems to the Queen of Sheba, to the legendary 12-carat Royal Blue engagement sapphire worn by Princess Diana and the Princess of Wales, Ceylon sapphires have defined royal regalia and luxury connoisseurship across generations.
         </p>
         <p>
           What distinguishes a Ceylon blue sapphire from corundum mined in Madagascar, Burma, Kashmir, or Australia is its distinctive crystalline geology. Sri Lankan sapphires formed between 550 and 600 million years ago within high-grade metamorphic granulite and gneiss belts. Over millennia, weathering eroded these primary deposits, transporting the heavy sapphire crystals into ancient alluvial river systems called <em>illam</em>.

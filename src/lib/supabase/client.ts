@@ -4,7 +4,7 @@ import { Database } from "@/types/supabase";
 /**
  * Creates a Supabase client for client-side components using NEXT_PUBLIC keys.
  * Never includes or exposes service-role keys.
- * No mock host fallback — wrong/missing URL must not silently open admin.
+ * No mock host fallback - wrong/missing URL must not silently open admin.
  */
 export function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

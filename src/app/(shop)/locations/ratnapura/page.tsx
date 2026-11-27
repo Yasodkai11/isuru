@@ -160,7 +160,7 @@ export default function RatnapuraLocationPage() {
             About Our Ratnapura Bureau
           </h2>
           <p>
-            Located along historic Main Street in Ratnapura—the legendary City of Gems—our primary operational bureau serves as the bridge between traditional alluvial miners and international gemstone connoisseurs. Here, raw <em>illam</em> gravels from nearby pits in Pelmadulla, Balangoda, and the Kalu Ganga basin are washed, hand-graded, and prepared for lapidary cutting.
+            Located along historic Main Street in Ratnapura-the legendary City of Gems-our primary operational bureau serves as the bridge between traditional alluvial miners and international gemstone connoisseurs. Here, raw <em>illam</em> gravels from nearby pits in Pelmadulla, Balangoda, and the Kalu Ganga basin are washed, hand-graded, and prepared for lapidary cutting.
           </p>
           <p>
             Founded on the pioneering mining heritage of Reginald Mendis (born 1922) and licensed by the National Gem and Jewellery Authority of Sri Lanka (License: <strong>{SEO_CONFIG.brand.licenseNumber}</strong>), our Ratnapura bureau maintains daily relationships with generational pit mining collectives. This direct mine-head presence ensures 100% ethical traceability and the complete exclusion of treated or synthetic stones.

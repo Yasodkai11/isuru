@@ -80,7 +80,7 @@ export default function PigeonBloodRubyGuidePage() {
           1. The King of Precious Gems: History & Lore
         </h2>
         <p>
-          Throughout antiquity, ruby has been revered as <em>Ratnaraj</em>—the "King of Precious Stones" in classical Sanskrit. While sapphire, emerald, and diamond hold profound esteem, ruby has historically occupied the absolute apex of valuation in Asian and European royal courts alike.
+          Throughout antiquity, ruby has been revered as <em>Ratnaraj</em>-the "King of Precious Stones" in classical Sanskrit. While sapphire, emerald, and diamond hold profound esteem, ruby has historically occupied the absolute apex of valuation in Asian and European royal courts alike.
         </p>
         <p>
           Among all rubies, the legendary color classification "Pigeon Blood" stands as the pinnacle of desire. Originating from ancient Burmese gem trading vocabulary (<em>ko-twe</em>), the title does not refer to the literal color of a bird’s blood, but rather describes a vivid, fiery red that evokes the vivid scarlet center of an untarnished drop of arterial blood, characterized by intense internal luminescence.
@@ -98,7 +98,7 @@ export default function PigeonBloodRubyGuidePage() {
           However, chromium imparts an extraordinary physical phenomenon: <strong>fluorescence</strong>. When chromium atoms absorb blue and ultraviolet wavelengths present in ordinary ambient daylight, they do not merely reflect the light; they absorb the energy and re-emit it as pure, coherent red light at approximately 692.8 nm and 694.3 nm.
         </p>
         <p>
-          In low-iron environments—such as the marble-associated and granulite metamorphic deposits of Sri Lanka and Burma—there are insufficient iron atoms to "quench" or absorb this fluorescence. As a consequence, a genuine Pigeon Blood ruby literally glows from within, appearing as though an internal ember were illuminated inside the stone.
+          In low-iron environments-such as the marble-associated and granulite metamorphic deposits of Sri Lanka and Burma-there are insufficient iron atoms to "quench" or absorb this fluorescence. As a consequence, a genuine Pigeon Blood ruby literally glows from within, appearing as though an internal ember were illuminated inside the stone.
         </p>
       </section>
 
@@ -110,7 +110,7 @@ export default function PigeonBloodRubyGuidePage() {
           Historically, Mogok in Burma was celebrated for producing velvety Pigeon Blood rubies. However, geological depletion, political turmoil, and international trade restrictions have rendered fine Burmese rubies almost non-existent in modern primary markets.
         </p>
         <p>
-          Sri Lanka—long recognized as the Island of Gems—produces rubies from the alluvial gravels of Ratnapura that offer distinct optical advantages:
+          Sri Lanka-long recognized as the Island of Gems-produces rubies from the alluvial gravels of Ratnapura that offer distinct optical advantages:
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong>Superior Crystalline Clarity:</strong> While Burmese rubies frequently suffer from dense, cloudy rutile silk and heavy calcite inclusions, Ceylon rubies are noted for pristine water-like transparency and lively internal light return.</li>

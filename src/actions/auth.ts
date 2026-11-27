@@ -360,7 +360,7 @@ export async function registerAction(
  */
 export async function getCurrentUserAction(): Promise<CurrentUserSession> {
   try {
-    // Mother site-local admin cookie (isuru.admin_users) — used by AdminLayoutShell
+    // Mother site-local admin cookie (isuru.admin_users) - used by AdminLayoutShell
     const { isMotherCanary } = await import("@/lib/site-db");
     const { isAdminAuthConfigured, readAdminSession } = await import("@/lib/admin/session");
     if (isMotherCanary() && isAdminAuthConfigured()) {

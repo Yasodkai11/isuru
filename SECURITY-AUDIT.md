@@ -1,4 +1,4 @@
-# Isuru Gems Ceylon — Application & Infrastructure Security Audit
+# Isuru Gems Ceylon - Application & Infrastructure Security Audit
 
 **Website / Application:** Isuru Gems (`https://isuruceylon.com`)  
 **Technology Stack:** Next.js 16.4.0 (App Router), React 19.3.0, TypeScript, Tailwind CSS v4  
@@ -15,7 +15,7 @@
 
 A comprehensive application security audit of the **Isuru Gems** e-commerce codebase was conducted. The application handles high-value luxury gemstone acquisitions ($1,000 to $50,000+ per specimen) via wire transfer, escrow coordination, and certified armored dispatch. 
 
-While the application utilizes strong perimeter defenses in several areas—such as server-side Zod validation on checkout and inquiry forms, parameterized SQL through Supabase PostgREST, and an atomic stored procedure (`process_checkout_order`) with `FOR UPDATE` row locks—several significant security vulnerabilities were identified. Most critically, an unvalidated `X-Forwarded-Host` header in the OAuth callback route creates an Open Redirect / Host Header Injection vulnerability; a fail-open configuration in `requireAdminSession()` grants full `super_admin` access if Supabase credentials fail to load; edge proxy middleware only checks for session existence rather than staff role clearance when guarding `/admin`; and customer profile RLS policies allow authenticated patrons to update privileged columns like loyalty tiers and total spent.
+While the application utilizes strong perimeter defenses in several areas-such as server-side Zod validation on checkout and inquiry forms, parameterized SQL through Supabase PostgREST, and an atomic stored procedure (`process_checkout_order`) with `FOR UPDATE` row locks-several significant security vulnerabilities were identified. Most critically, an unvalidated `X-Forwarded-Host` header in the OAuth callback route creates an Open Redirect / Host Header Injection vulnerability; a fail-open configuration in `requireAdminSession()` grants full `super_admin` access if Supabase credentials fail to load; edge proxy middleware only checks for session existence rather than staff role clearance when guarding `/admin`; and customer profile RLS policies allow authenticated patrons to update privileged columns like loyalty tiers and total spent.
 
 ---
 

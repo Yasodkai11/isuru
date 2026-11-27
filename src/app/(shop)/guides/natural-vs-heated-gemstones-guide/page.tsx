@@ -41,7 +41,7 @@ const faqs: GuideFAQ[] = [
     directAnswer:
       "An experienced gemologist using a high-magnification gemological microscope (40x to 80x) with darkfield illumination can frequently detect thermal alteration by observing melted, beaded rutile silk, discoid stress fractures around zircon crystals, and altered two-phase inclusions.",
     detail:
-      "However, for definitive verification—particularly when distinguishing low-temperature heat treatment or detecting chemical diffusion—advanced laboratory instruments such as FTIR spectroscopy and Raman spectroscopy are required.",
+      "However, for definitive verification-particularly when distinguishing low-temperature heat treatment or detecting chemical diffusion-advanced laboratory instruments such as FTIR spectroscopy and Raman spectroscopy are required.",
   },
   {
     question: "What is the difference between treated and synthetic gemstones?",
@@ -53,7 +53,7 @@ const faqs: GuideFAQ[] = [
   {
     question: "Does heating harm the durability of a sapphire?",
     directAnswer:
-      "Standard traditional heat treatment does not diminish the structural durability or Mohs hardness (9) of a sapphire. However, aggressive treatments—such as lead-glass fissure filling or flux healing—introduce foreign substances into fractures that can degrade over time when exposed to jewelry cleaning acids, steam, or recutting.",
+      "Standard traditional heat treatment does not diminish the structural durability or Mohs hardness (9) of a sapphire. However, aggressive treatments-such as lead-glass fissure filling or flux healing-introduce foreign substances into fractures that can degrade over time when exposed to jewelry cleaning acids, steam, or recutting.",
     detail:
       "Isuru Ceylon Gems enforces a strict zero-tolerance policy against glass-filled, beryllium-diffused, or synthetic stones, dealing exclusively in authentic natural corundum.",
   },
@@ -83,7 +83,7 @@ export default function NaturalVsHeatedGemstonesGuidePage() {
           In the contemporary gemstone marketplace, consumers encounter three fundamentally distinct classifications of stones: <strong>Natural Unheated</strong>, <strong>Treated / Enhanced</strong>, and <strong>Synthetic / Lab-Grown</strong>. Navigating this spectrum requires an uncompromising understanding of gemological science and pricing reality.
         </p>
         <p>
-          At Isuru Ceylon Gems, our philosophy is rooted in the purity of natural geology. We believe that true luxury lies in unadulterated natural rarity—gemstones that took half a billion years to form beneath Sri Lanka's mountain ridges and emerge with breathtaking native brilliance without human intervention.
+          At Isuru Ceylon Gems, our philosophy is rooted in the purity of natural geology. We believe that true luxury lies in unadulterated natural rarity-gemstones that took half a billion years to form beneath Sri Lanka's mountain ridges and emerge with breathtaking native brilliance without human intervention.
         </p>
       </section>
 

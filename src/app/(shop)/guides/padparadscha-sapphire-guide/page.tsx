@@ -32,7 +32,7 @@ const faqs: GuideFAQ[] = [
   {
     question: "What is a true Padparadscha sapphire?",
     directAnswer:
-      "A true Padparadscha sapphire is an exceptionally rare variety of corundum exhibiting a simultaneous, harmonious marriage of pink and orange hues. Originating from the Sinhalese phrase 'padma raga'—meaning the color of the aquatic lotus blossom at tropical sunset—an authentic Padparadscha displays delicate, radiant pastel tones free from brown or dark masking.",
+      "A true Padparadscha sapphire is an exceptionally rare variety of corundum exhibiting a simultaneous, harmonious marriage of pink and orange hues. Originating from the Sinhalese phrase 'padma raga'-meaning the color of the aquatic lotus blossom at tropical sunset-an authentic Padparadscha displays delicate, radiant pastel tones free from brown or dark masking.",
     detail:
       "The color cannot be merely pink with an orange corner, or orange with a pink flash; both colors must blend continuously throughout the face-up appearance of the gemstone.",
   },
@@ -92,7 +92,7 @@ export default function PadparadschaSapphireGuidePage() {
           2. The Color Boundary: Defining Pinkish-Orange vs. Orangey-Pink
         </h2>
         <p>
-          Because Padparadscha sapphires command breathtaking premiums, establishing strict gemological boundaries is critical. World-renowned laboratories—including the Gemological Institute of America (GIA), the Swiss Gemmological Institute (SSEF), and GemResearch Swisslab (GRS)—maintain rigorous color criteria:
+          Because Padparadscha sapphires command breathtaking premiums, establishing strict gemological boundaries is critical. World-renowned laboratories-including the Gemological Institute of America (GIA), the Swiss Gemmological Institute (SSEF), and GemResearch Swisslab (GRS)-maintain rigorous color criteria:
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong>Simultaneous Color Presence:</strong> Both pink and orange must be visible throughout the face-up presentation of the stone. A stone with a pink crown and an orange pavilion is not an authentic Padparadscha.</li>

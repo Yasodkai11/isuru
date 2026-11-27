@@ -138,7 +138,7 @@ export function getLocalBusinessSchema(locationKey: "ratnapura" | string = "ratn
     url: `${SITE_URL}/locations/${locationKey}`,
     telephone: loc.phone,
     email: SEO_CONFIG.contact.email,
-    description: `${loc.name} — ${loc.hubType}. Official bureau of Isuru Ceylon Gems.`,
+    description: `${loc.name} - ${loc.hubType}. Official bureau of Isuru Ceylon Gems.`,
     address: {
       "@type": "PostalAddress",
       streetAddress: loc.address.streetAddress,

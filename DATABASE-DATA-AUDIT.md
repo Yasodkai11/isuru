@@ -1,4 +1,4 @@
-# Isuru Gems Ceylon — Database Architecture, Data Integrity & Performance Audit
+# Isuru Gems Ceylon - Database Architecture, Data Integrity & Performance Audit
 
 **Database Backend:** Supabase PostgreSQL 15+  
 **ORM / Client Layer:** `@supabase/ssr` (v0.12.7), `@supabase/supabase-js` (v2.117.3), PostgREST REST API  
@@ -18,7 +18,7 @@ The system features sophisticated stored procedure design in migration `20261021
 
 However, several critical data integrity and performance risks exist:
 1. **Critical Fallback Breakdown:** If the stored procedure is missing or fails, the application falls back to a non-atomic TypeScript routine that fails to lock rows, fails to insert relational `order_items`, and silently fails to reserve stock due to Row Level Security restrictions.
-2. **Missing Persistence Layers:** Entire modules exposed in the administrative console—Categories, Media, SEO records, and Atelier Settings—do not exist in the database and persist only in browser `localStorage`.
+2. **Missing Persistence Layers:** Entire modules exposed in the administrative console-Categories, Media, SEO records, and Atelier Settings-do not exist in the database and persist only in browser `localStorage`.
 3. **Foreign Key & Constraint Gaps:** Inquiries store `gem_id` as unstructured `text` without foreign key enforcement or indexing; gemstones lack soft-delete support, causing foreign key crashes when deleting ordered stones; and tracking metadata entered in the admin orders console is discarded on page refresh due to missing columns in `public.orders`.
 4. **N-Row Subquery Overhead:** The RLS policy on `public.orders` executes a per-row subquery against `auth.users` for every record evaluated.
 5. **Full Table Scans:** Administrative dashboard overview metrics and dynamic XML sitemap generation retrieve complete table dumps (`SELECT *`) with zero pagination or projection filters.
