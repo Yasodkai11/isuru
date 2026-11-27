@@ -18,7 +18,7 @@ export function EntityStatement() {
           </div>
 
           {/* Plain-text 2-sentence Who We Are Statement for bots and human visitors */}
-          <p className="font-serif text-lg sm:text-xl lg:text-2xl text-[#5E0F1E] font-normal leading-relaxed max-w-3xl mx-auto">
+          <p className="font-semibold text-lg sm:text-xl lg:text-2xl text-[#5E0F1E] leading-relaxed max-w-3xl mx-auto">
             {SEO_CONFIG.brand.entityStatement}
           </p>
 

@@ -301,12 +301,13 @@ export function Header() {
         </div>
       )}
 
+      </header>
+
       <MobileNav
         isOpen={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
         session={session}
       />
-    </header>
     </>
   );
 }

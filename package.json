@@ -23,11 +23,11 @@
     "framer-motion": "^14.1.0",
     "lightningcss": "^1.33.0",
     "lucide-react": "^1.55.0",
-    "next": "^16.4.3",
+    "next": "16.4.6",
     "pg": "^8.16.3",
     "postcss": "^8.5.30",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-hook-form": "^7.90.0",
     "server-only": "^0.0.1",
     "tailwindcss": "^4.3.3",
@@ -36,19 +36,21 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@imgly/background-removal-node": "^1.4.5",
+    "@imgly/background-removal-node": "^1.1.5",
     "@types/node": "^20",
     "@types/pg": "^8.15.5",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.4.6",
     "sharp": "^0.35.5",
     "typescript": "^5"
   },
   "overrides": {
     "@imgly/background-removal-node": {
       "sharp": "$sharp"
-    }
+    },
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
   }
 }

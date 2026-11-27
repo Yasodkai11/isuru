@@ -390,6 +390,17 @@
   will-change: transform;
 }
 
+@media (max-width: 640px) {
+  .animate-hero-pan-1,
+  .animate-hero-pan-2,
+  .animate-hero-pan-3,
+  .animate-hero-pan-4,
+  .animate-hero-pan-5 {
+    animation-duration: 14s;
+    animation-timing-function: ease-in-out;
+  }
+}
+
 @keyframes floatGentle {
   0%, 100% {
     transform: translateY(0px);

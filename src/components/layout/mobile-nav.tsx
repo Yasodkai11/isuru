@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -20,8 +21,23 @@ interface MobileNavProps {
 export function MobileNav({ isOpen, onClose, session }: MobileNavProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const [mounted, setMounted] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isOpen]);
+
+  if (!isOpen || !mounted) return null;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,8 +56,7 @@ export function MobileNav({ isOpen, onClose, session }: MobileNavProps) {
     { label: "Contact", href: "/contact" },
   ];
 
-
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 lg:hidden flex justify-end" role="dialog" aria-modal="true">
       {/* Dimmed backdrop */}
       <div
@@ -51,7 +66,7 @@ export function MobileNav({ isOpen, onClose, session }: MobileNavProps) {
       />
 
       {/* Drawer */}
-      <div className="relative w-full max-w-xs sm:max-w-sm bg-[#FAF6EE] border-l border-[#B8924A]/40 h-full p-6 flex flex-col justify-between overflow-y-auto z-10 shadow-2xl animate-gentle-fade">
+      <div className="relative w-full max-w-xs sm:max-w-sm bg-[#FAF6EE] border-l border-[#B8924A]/40 h-[100dvh] max-h-[100dvh] p-6 pb-8 flex flex-col justify-between overflow-y-auto overscroll-contain z-10 shadow-2xl animate-gentle-fade">
         <div className="space-y-6">
           {/* Header & Close */}
           <div className="flex items-center justify-between pb-4 border-b border-[#B8924A]/25">
@@ -195,6 +210,7 @@ export function MobileNav({ isOpen, onClose, session }: MobileNavProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
